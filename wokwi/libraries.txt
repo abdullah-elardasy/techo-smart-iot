@@ -1,0 +1,6 @@
+# Techo Smart ESP32 IoT - Required Libraries
+PubSubClient
+ArduinoJson
+OneWire
+DallasTemperature
+LiquidCrystal I2C
