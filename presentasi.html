@@ -1,0 +1,4330 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentasi TECHO SMART — Teko Elektrik Pintar Berbasis IoT (Kelompok 5)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Three.js & OrbitControls (Tahap 2: Mesin Render 3D Interaktif) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME SYSTEM (Dark Futuristik vs Light Mode)
+       ========================================================================== */
+    :root {
+      --ui-scale: 1;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --accent-purple: #8B5CF6;
+      --accent-cyan: #06B6D4;
+      --accent-emerald: #10B981;
+      --accent-amber: #F59E0B;
+      --accent-rose: #F43F5E;
+      --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-slide: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0F0A1F;
+      --bg-mesh-1: rgba(139, 92, 246, 0.20);
+      --bg-mesh-2: rgba(6, 182, 212, 0.16);
+      --bg-toolbar: rgba(15, 10, 31, 0.86);
+      --bg-surface: rgba(25, 19, 48, 0.78);
+      --bg-surface-strong: #1B1338;
+      --bg-surface-alt: rgba(34, 26, 66, 0.72);
+      --bg-canvas: #090614;
+      --bg-badge: rgba(139, 92, 246, 0.16);
+      --bg-badge-cyan: rgba(6, 182, 212, 0.15);
+      --bg-hover: rgba(139, 92, 246, 0.18);
+      --bg-table-head: rgba(139, 92, 246, 0.18);
+      --bg-table-row-alt: rgba(255, 255, 255, 0.025);
+      --bg-total-row: linear-gradient(90deg, rgba(139, 92, 246, 0.24), rgba(6, 182, 212, 0.22));
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-accent: rgba(139, 92, 246, 0.45);
+      --border-cyan: rgba(6, 182, 212, 0.45);
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --text-accent: #C4B5FD;
+      --text-cyan: #67E8F9;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 92, 246, 0.12);
+      --shadow-glow: 0 0 28px rgba(139, 92, 246, 0.22);
+      --grid-line: rgba(139, 92, 246, 0.08);
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #F8FAFC;
+      --bg-mesh-1: rgba(139, 92, 246, 0.10);
+      --bg-mesh-2: rgba(6, 182, 212, 0.10);
+      --bg-toolbar: rgba(255, 255, 255, 0.92);
+      --bg-surface: #FFFFFF;
+      --bg-surface-strong: #FFFFFF;
+      --bg-surface-alt: #F1F5F9;
+      --bg-canvas: #EEF2FF;
+      --bg-badge: rgba(124, 58, 237, 0.10);
+      --bg-badge-cyan: rgba(8, 145, 178, 0.10);
+      --bg-hover: rgba(124, 58, 237, 0.10);
+      --bg-table-head: #EDE9FE;
+      --bg-table-row-alt: #F8FAFC;
+      --bg-total-row: linear-gradient(90deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.14));
+      --border-subtle: #CBD5E1;
+      --border-accent: rgba(124, 58, 237, 0.40);
+      --border-cyan: rgba(8, 145, 178, 0.40);
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --text-accent: #6D28D9;
+      --text-cyan: #0E7490;
+      --shadow-card: 0 10px 26px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-glow: 0 8px 24px rgba(124, 58, 237, 0.12);
+      --grid-line: rgba(100, 116, 139, 0.08);
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE SHELL
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 240ms ease, color 240ms ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 65% 55% at 12% 10%, var(--bg-mesh-1), transparent 60%),
+        radial-gradient(ellipse 55% 50% at 88% 85%, var(--bg-mesh-2), transparent 60%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+    }
+
+    button, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.55);
+    }
+
+    /* ==========================================================================
+       3. TOP GLOBAL PRESENTATION TOOLBAR (Fixed Size, Always Accessible)
+       ========================================================================== */
+    .toolbar {
+      position: relative;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-tool {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .btn-tool:hover:not(:disabled) {
+      border-color: var(--border-accent);
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-tool:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-tool.active {
+      background: linear-gradient(135deg, var(--accent-purple), #6D28D9);
+      border-color: transparent;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-tool svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      border-color: var(--border-cyan);
+      color: var(--text-cyan);
+    }
+
+    .slide-select {
+      height: 34px;
+      max-width: 250px;
+      padding: 0 28px 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-strong);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+
+    .slide-select:hover, .slide-select:focus {
+      border-color: var(--accent-purple);
+    }
+
+    .page-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      background: var(--bg-badge);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .scale-control {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      overflow: hidden;
+      height: 34px;
+    }
+
+    .scale-control button {
+      height: 100%;
+      padding: 0 10px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+
+    .scale-control button:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .scale-control button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .scale-value {
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-cyan);
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* Split-view switcher bar inside toolbar (visible only on slides 4, 5, 8) */
+    .split-switcher {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-cyan);
+    }
+
+    .split-switcher.visible {
+      display: inline-flex;
+    }
+
+    .split-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .split-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .split-btn.active {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: #FFFFFF;
+    }
+
+    /* Progress bar right under toolbar */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.15);
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+      transition: width 280ms ease;
+    }
+
+    /* ==========================================================================
+       4. PRESENTATION STAGE & PROPORTIONAL UI SCALER (80% - 130%)
+       ========================================================================== */
+    .stage-viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: clamp(16px, 2.5vw, 34px) clamp(16px, 3.2vw, 48px);
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+      opacity: 1;
+      transform: translateY(0);
+      animation: slideFadeIn var(--transition-slide) forwards;
+    }
+
+    @keyframes slideFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Scaled inner container: everything inside uses em so A-/A+ scales cleanly */
+    .slide-scale-root {
+      font-size: calc(16px * var(--ui-scale));
+      width: 100%;
+      max-width: 1320px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15em;
+    }
+
+    /* Full-height split slides (4, 5, 8) use generous width */
+    .slide-scale-root.wide-stage {
+      max-width: 1480px;
+      min-height: 100%;
+    }
+
+    /* ==========================================================================
+       5. SHARED SLIDE TYPOGRAPHY & CARDS (em-based for clean scaling)
+       ========================================================================== */
+    .slide-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75em;
+      padding-bottom: 0.75em;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .slide-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.3em 0.8em;
+      border-radius: 999px;
+      background: var(--bg-badge);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+      font-family: var(--font-mono);
+      font-size: 0.72em;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.45em;
+    }
+
+    .slide-eyebrow.cyan {
+      background: var(--bg-badge-cyan);
+      border-color: var(--border-cyan);
+      color: var(--text-cyan);
+    }
+
+    .slide-title {
+      font-size: clamp(1.35em, 2.2vw, 1.95em);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .slide-subtitle {
+      font-size: 0.92em;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-top: 0.25em;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1em;
+      padding: 1.15em 1.25em;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(10px);
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .card:hover {
+      border-color: var(--border-accent);
+    }
+
+    .card-icon {
+      width: 2.35em;
+      height: 2.35em;
+      border-radius: 0.65em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-badge);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+      flex-shrink: 0;
+    }
+
+    .card-icon.cyan {
+      background: var(--bg-badge-cyan);
+      border-color: var(--border-cyan);
+      color: var(--text-cyan);
+    }
+
+    .card-icon.emerald {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #10B981;
+    }
+
+    .card-icon.rose {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #F43F5E;
+    }
+
+    .card-icon.amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #F59E0B;
+    }
+
+    .card-icon svg {
+      width: 1.2em;
+      height: 1.2em;
+    }
+
+    .card-title {
+      font-size: 1.04em;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .card-text {
+      font-size: 0.88em;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .mono-chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      font-weight: 600;
+      padding: 0.14em 0.5em;
+      border-radius: 0.4em;
+      background: var(--bg-badge);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+    }
+
+    .mono-chip.cyan {
+      background: var(--bg-badge-cyan);
+      border-color: var(--border-cyan);
+      color: var(--text-cyan);
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1em;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1em;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.85em;
+    }
+
+    /* ==========================================================================
+       6. SLIDE-SPECIFIC STYLES
+       ========================================================================== */
+    /* SLIDE 1: Cover */
+    .cover-hero {
+      position: relative;
+      overflow: hidden;
+      padding: 2em 2.2em;
+      border-radius: 1.25em;
+      border: 1px solid var(--border-accent);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-card), var(--shadow-glow);
+      text-align: center;
+    }
+
+    .cover-title {
+      font-size: clamp(1.75em, 3.2vw, 2.75em);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, var(--text-primary) 15%, var(--accent-purple) 60%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 0.35em 0;
+    }
+
+    .cover-subtitle {
+      font-size: 1.02em;
+      color: var(--text-secondary);
+      max-width: 54em;
+      margin: 0 auto;
+      line-height: 1.55;
+    }
+
+    .cover-institusi {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      margin-top: 1.1em;
+      padding: 0.45em 1.05em;
+      border-radius: 999px;
+      background: var(--bg-badge-cyan);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-cyan);
+      font-size: 0.86em;
+      font-weight: 700;
+    }
+
+    .member-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.9em;
+      padding: 1em 0.9em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.45em;
+      box-shadow: var(--shadow-card);
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .member-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-cyan);
+    }
+
+    .member-num {
+      width: 2em;
+      height: 2em;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      font-weight: 800;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+    }
+
+    .member-name {
+      font-size: 0.88em;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .member-nim {
+      font-family: var(--font-mono);
+      font-size: 0.78em;
+      color: var(--text-cyan);
+      padding: 0.15em 0.55em;
+      border-radius: 999px;
+      background: var(--bg-badge-cyan);
+    }
+
+    /* SLIDE 2: Floating Citation Cards */
+    .citation-card {
+      position: relative;
+      padding: 1em 1.15em 1em 1.35em;
+      border-radius: 0.95em;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-cyan);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85em;
+    }
+
+    .citation-badge {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      font-weight: 800;
+      padding: 0.3em 0.6em;
+      border-radius: 0.55em;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       7. SPLIT-VIEW ARCHITECTURE (SLIDES 4, 5, 8)
+       ========================================================================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.1em;
+      flex: 1 1 auto;
+      min-height: 26em;
+      align-items: stretch;
+    }
+
+    .split-grid[data-ratio="50-50"] {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .split-grid[data-ratio="70-30"] {
+      grid-template-columns: 7fr 3fr;
+    }
+
+    .split-grid[data-ratio="0-100"] {
+      grid-template-columns: 1fr;
+    }
+
+    .split-grid[data-ratio="0-100"] .split-left {
+      display: none;
+    }
+
+    .split-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8em;
+    }
+
+    .split-right {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-accent);
+      border-radius: 1em;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      min-height: 24em;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5em;
+      padding: 0.7em 0.95em;
+      background: var(--bg-surface-alt);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .view-mode-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35em;
+    }
+
+    .view-mode-btn {
+      padding: 0.38em 0.75em;
+      border-radius: 0.55em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.78em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .view-mode-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+    }
+
+    .view-mode-btn.active {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .stage-ready-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.32em 0.72em;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #10B981;
+      font-family: var(--font-mono);
+      font-size: 0.72em;
+      font-weight: 700;
+    }
+
+    .pulse-dot {
+      width: 0.55em;
+      height: 0.55em;
+      border-radius: 999px;
+      background: #10B981;
+      box-shadow: 0 0 8px #10B981;
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .canvas-3d-slot {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 22em;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.16), transparent 62%),
+        radial-gradient(circle at 75% 75%, rgba(6, 182, 212, 0.12), transparent 55%),
+        var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      text-align: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .canvas-3d-slot.is-placeholder {
+      padding: 1.5em;
+    }
+
+    .webgl-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    .webgl-mount:active {
+      cursor: grabbing;
+    }
+
+    .webgl-mount canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Callout Leader Lines Overlay */
+    .callout-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 6;
+      transition: opacity 180ms ease;
+    }
+
+    .callout-layer.hidden-labels {
+      opacity: 0;
+    }
+
+    .callout-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .callout-line {
+      stroke: var(--accent-cyan);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      opacity: 0.88;
+      fill: none;
+    }
+
+    .callout-line.purple {
+      stroke: var(--accent-purple);
+    }
+
+    .callout-dot {
+      fill: #FACC15;
+      stroke: #0F0A1F;
+      stroke-width: 1.5;
+    }
+
+    html[data-theme="light"] .callout-dot {
+      stroke: #FFFFFF;
+    }
+
+    .callout-pill {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      color: #F8FAFC;
+      background: rgba(15, 10, 31, 0.88);
+      border: 1px solid rgba(6, 182, 212, 0.72);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 150ms ease;
+    }
+
+    .callout-pill.purple {
+      border-color: rgba(139, 92, 246, 0.80);
+    }
+
+    .callout-pill.amber {
+      border-color: rgba(245, 158, 11, 0.85);
+      color: #FDE68A;
+    }
+
+    html[data-theme="light"] .callout-pill {
+      color: #0F172A;
+      background: rgba(255, 255, 255, 0.94);
+      border-color: #0891B2;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="light"] .callout-pill.purple {
+      border-color: #7C3AED;
+    }
+
+    html[data-theme="light"] .callout-pill.amber {
+      border-color: #D97706;
+      color: #92400E;
+    }
+
+    /* Camera & Mode HUD on 3D Canvas */
+    .canvas-hud {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .canvas-hud-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-accent);
+      background: rgba(15, 10, 31, 0.78);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all var(--transition-fast);
+    }
+
+    html[data-theme="light"] .hud-btn {
+      background: rgba(255, 255, 255, 0.90);
+      color: #0F172A;
+      border-color: #CBD5E1;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(6, 182, 212, 0.85));
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .hud-hint {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 10, 31, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #CBD5E1;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    html[data-theme="light"] .hud-hint {
+      background: rgba(255, 255, 255, 0.88);
+      color: #475569;
+      border-color: #CBD5E1;
+    }
+
+    .canvas-placeholder-box {
+      max-width: 28em;
+      padding: 1.35em 1.5em;
+      border-radius: 1em;
+      border: 1.5px dashed var(--border-cyan);
+      background: rgba(15, 10, 31, 0.45);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65em;
+    }
+
+    html[data-theme="light"] .canvas-placeholder-box {
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85em;
+      padding: 0.9em 1em;
+      border-radius: 0.85em;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+    }
+
+    .step-num {
+      width: 1.85em;
+      height: 1.85em;
+      border-radius: 0.55em;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       8. TABLES (SLIDE 6 & SLIDE 9)
+       ========================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 1em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88em;
+    }
+
+    table.data-table th {
+      padding: 0.85em 1em;
+      background: var(--bg-table-head);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.9em;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid var(--border-accent);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 0.78em 1em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      line-height: 1.45;
+    }
+
+    table.data-table tbody tr:nth-child(even) {
+      background: var(--bg-table-row-alt);
+    }
+
+    table.data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table td.strong-cell {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    table.data-table td.num-cell,
+    table.data-table th.num-cell {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    table.data-table tr.total-row td {
+      background: var(--bg-total-row);
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 1.02em;
+      border-top: 2px solid var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       9. SLIDE 8 SIMULATION CONTROLS
+       ========================================================================== */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55em;
+    }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5em;
+      padding: 0.7em 0.85em;
+      border-radius: 0.75em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.83em;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--transition-fast);
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-cyan);
+      background: var(--bg-badge-cyan);
+      box-shadow: 0 0 0 1px var(--accent-cyan);
+    }
+
+    .preset-btn.comedy {
+      grid-column: span 2;
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .preset-btn.comedy.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-style: solid;
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 1px #F59E0B;
+    }
+
+    .sim-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55em;
+    }
+
+    .sim-btn {
+      padding: 0.52em 0.9em;
+      border-radius: 0.65em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.8em;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      transition: all var(--transition-fast);
+    }
+
+    .sim-btn:hover {
+      border-color: var(--accent-purple);
+      background: var(--bg-hover);
+    }
+
+    .sim-btn.active {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .sim-btn.reset {
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #FB7185;
+    }
+
+    /* ==========================================================================
+       10. SLIDE 10 CLOSING CARD & DEMO LINK
+       ========================================================================== */
+    .closing-banner {
+      padding: 1.6em 1.8em;
+      border-radius: 1.15em;
+      border: 1px solid var(--border-accent);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(6, 182, 212, 0.14));
+      box-shadow: var(--shadow-card), var(--shadow-glow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1em;
+    }
+
+    .demo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: 0.65em 1.1em;
+      border-radius: 0.75em;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(139, 92, 246, 0.30);
+      transition: transform var(--transition-fast);
+    }
+
+    .demo-link:hover {
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================================================
+       11. BOTTOM FOOTER HINT BAR
+       ========================================================================== */
+    .bottom-bar {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 16px;
+      background: var(--bg-toolbar);
+      border-top: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .dot-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-btn {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: none;
+      background: var(--border-subtle);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .dot-btn:hover {
+      background: var(--accent-cyan);
+    }
+
+    .dot-btn.active {
+      width: 24px;
+      background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       12. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1080px) {
+      .grid-5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-grid,
+      .split-grid[data-ratio="50-50"],
+      .split-grid[data-ratio="70-30"] {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .grid-2,
+      .grid-3,
+      .grid-5,
+      .preset-grid {
+        grid-template-columns: 1fr;
+      }
+      .preset-btn.comedy {
+        grid-column: span 1;
+      }
+      .toolbar {
+        padding: 8px 10px;
+      }
+      .hide-sm {
+        display: none;
+      }
+      .slide-select {
+        max-width: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       GLOBAL PRESENTATION TOOLBAR
+       ======================================================================== -->
+  <header class="toolbar" role="toolbar" aria-label="Kontrol Presentasi">
+    <div class="toolbar-group">
+      <a href="index.html" class="btn-tool btn-back" title="Kembali ke Dashboard Utama">
+        <span>&larr; Dashboard Utama</span>
+      </a>
+
+      <button type="button" id="btnPrev" class="btn-tool" title="Slide Sebelumnya (ArrowLeft)">
+        <i data-lucide="chevron-left"></i>
+        <span class="hide-sm">Prev</span>
+      </button>
+
+      <select id="slideJump" class="slide-select" aria-label="Lompat ke Slide">
+        <option value="1">1. Sampul (Cover)</option>
+        <option value="2">2. Latar Belakang &amp; Referensi</option>
+        <option value="3">3. Solusi Terpadu (4 Kluster)</option>
+        <option value="4">4. Mekanisme &amp; Stop Kontak 220V AC</option>
+        <option value="5">5. Arsitektur IoT &amp; MQTT</option>
+        <option value="6">6. Skematik &amp; Pinout Hardware</option>
+        <option value="7">7. Simulasi Wokwi &amp; Keandalan</option>
+        <option value="8">8. Arena Simulasi 5 Menu &amp; 3D</option>
+        <option value="9">9. Rencana Anggaran Biaya (RAB)</option>
+        <option value="10">10. Kesimpulan &amp; Penutup</option>
+      </select>
+
+      <span id="pageIndicator" class="page-pill" aria-live="polite">1 / 10</span>
+
+      <button type="button" id="btnNext" class="btn-tool" title="Slide Berikutnya (ArrowRight / Space)">
+        <span class="hide-sm">Next</span>
+        <i data-lucide="chevron-right"></i>
+      </button>
+    </div>
+
+    <!-- Split-View Switcher (Aktif khusus pada Slide 4, 5, dan 8) -->
+    <div id="splitSwitcher" class="split-switcher" aria-label="Pengaturan Rasio Materi dan Kanvas 3D">
+      <button type="button" class="split-btn active" data-split="50-50">50:50 Seimbang</button>
+      <button type="button" class="split-btn" data-split="70-30">70:30 Fokus Materi</button>
+      <button type="button" class="split-btn" data-split="0-100">100% Fokus Panggung 3D</button>
+    </div>
+
+    <div class="toolbar-group">
+      <!-- Live UI & Font Scaler (80% - 130%) -->
+      <div class="scale-control" title="Skala Tampilan UI &amp; Teks (80% - 130%)">
+        <button type="button" id="btnScaleDown" aria-label="Perkecil UI">A-</button>
+        <span id="scaleLabel" class="scale-value">100%</span>
+        <button type="button" id="btnScaleUp" aria-label="Perbesar UI">A+</button>
+      </div>
+
+      <!-- Dark / Light Theme Switcher -->
+      <button type="button" id="btnTheme" class="btn-tool" title="Ganti Tema Dark Futuristik / Light Mode">
+        <i id="themeIcon" data-lucide="sun"></i>
+        <span id="themeLabel" class="hide-sm">Light Mode</span>
+      </button>
+
+      <!-- True Full-Screen Mode -->
+      <button type="button" id="btnFullscreen" class="btn-tool" title="Layar Penuh (Tombol F)">
+        <i id="fsIcon" data-lucide="maximize-2"></i>
+        <span id="fsLabel" class="hide-sm">Full-Screen (F)</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-track" aria-hidden="true">
+    <div id="progressFill" class="progress-fill"></div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN PRESENTATION STAGE (10 SLIDES)
+       ======================================================================== -->
+  <main id="presentationStage" class="stage-viewport">
+
+    <!-- ======================================================================
+         SLIDE 1 — Sampul (Cover)
+         ====================================================================== -->
+    <section class="slide active" data-slide="1" aria-label="Slide 1: Sampul">
+      <div class="slide-scale-root">
+        <div class="cover-hero">
+          <div class="slide-eyebrow">
+            <i data-lucide="cpu" style="width:1.1em;height:1.1em;"></i>
+            <span>PRESENTASI PROYEK INTERNET OF THINGS • KELOMPOK 5</span>
+          </div>
+          <h1 class="cover-title">TECHO SMART: TEKO ELEKTRIK PINTAR BERBASIS IoT</h1>
+          <p class="cover-subtitle">
+            Sistem Kontrol Suhu Presisi, Pemutus Daya Otomatis (Auto Cut-Off 220V AC), dan Monitoring Real-Time Terintegrasi Website
+          </p>
+          <div class="cover-institusi">
+            <i data-lucide="graduation-cap" style="width:1.15em;height:1.15em;"></i>
+            <span>Program Studi Teknik Informatika – Universitas Islam Lamongan (UNISLA)</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.65em;">
+            <span class="slide-eyebrow cyan" style="margin-bottom:0;">ANGGOTA KELOMPOK 5</span>
+            <span class="card-text" style="font-size:0.8em;">Tekan <span class="kbd-hint">&rarr;</span> atau <span class="kbd-hint">Space</span> untuk memulai presentasi</span>
+          </div>
+          <div class="grid-5">
+            <article class="member-card">
+              <div class="member-num">1</div>
+              <h2 class="member-name">M. Dzaky Dwi Saputra</h2>
+              <span class="member-nim">112410025</span>
+            </article>
+            <article class="member-card">
+              <div class="member-num">2</div>
+              <h2 class="member-name">Abdullah Haidir</h2>
+              <span class="member-nim">112410107</span>
+            </article>
+            <article class="member-card">
+              <div class="member-num">3</div>
+              <h2 class="member-name">M. Fakruddin Ma’ruf</h2>
+              <span class="member-nim">112410110</span>
+            </article>
+            <article class="member-card">
+              <div class="member-num">4</div>
+              <h2 class="member-name">Raditya Risqi Maulidin</h2>
+              <span class="member-nim">112410043</span>
+            </article>
+            <article class="member-card">
+              <div class="member-num">5</div>
+              <h2 class="member-name">M. Auliya Al Hakim</h2>
+              <span class="member-nim">112410034</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 2 — Latar Belakang Masalah & Landasan Referensi
+         ====================================================================== -->
+    <section class="slide" data-slide="2" aria-label="Slide 2: Latar Belakang Masalah dan Landasan Referensi">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 02 • URGENSI &amp; KAJIAN PUSTAKA</div>
+            <h2 class="slide-title">Latar Belakang Masalah &amp; Landasan Referensi</h2>
+            <p class="slide-subtitle">Identifikasi celah keamanan ketel listrik konvensional dan pijakan ilmiah pengembangan Techo Smart.</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <article class="card" style="display:flex;flex-direction:column;gap:0.7em;">
+            <div style="display:flex;align-items:center;gap:0.75em;">
+              <div class="card-icon rose"><i data-lucide="flame"></i></div>
+              <h3 class="card-title">1. Risiko Overheating &amp; Dry-Boiling</h3>
+            </div>
+            <p class="card-text">
+              Teko elektrik konvensional tidak memutus arus secara presisi saat air habis mendidih sehingga boros daya dan berisiko korsleting.
+            </p>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.7em;">
+            <div style="display:flex;align-items:center;gap:0.75em;">
+              <div class="card-icon amber"><i data-lucide="thermometer"></i></div>
+              <h3 class="card-title">2. Suhu Seduhan Tidak Akurat</h3>
+            </div>
+            <p class="card-text">
+              Setiap minuman membutuhkan titik suhu spesifik (Susu 70°C, Teh Hijau 80°C, Kopi 90°C) agar cita rasa dan nutrisinya tetap terjaga.
+            </p>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.7em;">
+            <div style="display:flex;align-items:center;gap:0.75em;">
+              <div class="card-icon cyan"><i data-lucide="wifi-off"></i></div>
+              <h3 class="card-title">3. Tanpa Pemantauan Jarak Jauh</h3>
+            </div>
+            <p class="card-text">
+              Pengguna harus menunggu di dekat teko karena tidak ada sistem peringatan otomatis saat air siap digunakan.
+            </p>
+          </article>
+        </div>
+
+        <div>
+          <div class="slide-eyebrow cyan" style="margin-bottom:0.6em;">LANDASAN REFERENSI JURNAL ILMIAH</div>
+          <div class="grid-3">
+            <article class="citation-card">
+              <span class="citation-badge">[1]</span>
+              <div>
+                <h4 class="card-title" style="font-size:0.94em;margin-bottom:0.25em;">Prasetyawan &amp; Anifah (2021) — <em>JIEET</em></h4>
+                <p class="card-text" style="font-size:0.84em;">Kontrol suhu ketel elektrik menggunakan DS18B20 dan notifikasi IoT.</p>
+              </div>
+            </article>
+
+            <article class="citation-card">
+              <span class="citation-badge">[2]</span>
+              <div>
+                <h4 class="card-title" style="font-size:0.94em;margin-bottom:0.25em;">Santoso dkk. (2023) — <em>Jurnal Teknik Elektro &amp; Otomasi</em></h4>
+                <p class="card-text" style="font-size:0.84em;">Otomasi pemutus arus (<em>auto cut-off</em>) beban AC 220V berbasis relai &amp; ESP32.</p>
+              </div>
+            </article>
+
+            <article class="citation-card">
+              <span class="citation-badge">[3]</span>
+              <div>
+                <h4 class="card-title" style="font-size:0.94em;margin-bottom:0.25em;">Pratama dkk. (2024) — <em>Jurnal Terapan IT</em></h4>
+                <p class="card-text" style="font-size:0.84em;">Sinkronisasi telemetri sensor dan peringatan <em>real-time</em> berbasis protokol MQTT.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 3 — Solusi Terpadu Techo Smart (4 Kluster Sistem)
+         ====================================================================== -->
+    <section class="slide" data-slide="3" aria-label="Slide 3: Solusi Terpadu Techo Smart">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 03 • ARSITEKTUR SOLUSI</div>
+            <h2 class="slide-title">Solusi Terpadu Techo Smart (4 Kluster Sistem)</h2>
+            <p class="slide-subtitle">Integrasi sensor presisi, proteksi lokal bebas ketergantungan internet, dan kontrol web dua arah.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <article class="card" style="display:flex;flex-direction:column;gap:0.75em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75em;">
+              <div style="display:flex;align-items:center;gap:0.75em;">
+                <div class="card-icon cyan"><i data-lucide="activity"></i></div>
+                <h3 class="card-title">1. Pemantauan Suhu Presisi</h3>
+              </div>
+              <span class="mono-chip cyan">250 ms</span>
+            </div>
+            <p class="card-text">
+              Sensor <em>waterproof probe</em> DS18B20 membaca suhu aktual cairan di dalam teko secara <em>real-time</em> tiap 250 ms.
+            </p>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.75em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75em;">
+              <div style="display:flex;align-items:center;gap:0.75em;">
+                <div class="card-icon emerald"><i data-lucide="shield-check"></i></div>
+                <h3 class="card-title">2. Proteksi Auto Cut-Off (Edge Fail-Safe)</h3>
+              </div>
+              <span class="mono-chip">220V AC</span>
+            </div>
+            <p class="card-text">
+              Modul relai memutus arus AC 220V ke pemanas secara otomatis saat suhu target tercapai, tetap aman meski Wi-Fi terputus.
+            </p>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.75em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75em;">
+              <div style="display:flex;align-items:center;gap:0.75em;">
+                <div class="card-icon"><i data-lucide="sliders"></i></div>
+                <h3 class="card-title">3. Kendali Dua Arah via Website</h3>
+              </div>
+              <span class="mono-chip">MQTT WSS</span>
+            </div>
+            <p class="card-text">
+              Atur batas target suhu (<em>set-point</em>), pilih preset minuman, dan lakukan pemutusan daya darurat langsung dari browser.
+            </p>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.75em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75em;">
+              <div style="display:flex;align-items:center;gap:0.75em;">
+                <div class="card-icon amber"><i data-lucide="bell-ring"></i></div>
+                <h3 class="card-title">4. Peringatan Dini Ganda</h3>
+              </div>
+              <span class="mono-chip cyan">Audio + Web</span>
+            </div>
+            <p class="card-text">
+              Alarm buzzer, indikator LED Merah/Hijau lokal, serta notifikasi <em>pop-up</em> peringatan pada layar dashboard web.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 4 — Bedah Mekanisme Pemanasan & Stop Kontak 220V AC (Wadah 3D Tahap 2)
+         ====================================================================== -->
+    <section class="slide" data-slide="4" aria-label="Slide 4: Bedah Mekanisme Pemanasan dan Stop Kontak 220V AC">
+      <div class="slide-scale-root wide-stage">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 04 • MEKANISME KERJA HARDWARE</div>
+            <h2 class="slide-title">Bedah Mekanisme Pemanasan &amp; Stop Kontak 220V AC</h2>
+            <p class="slide-subtitle">Alur pengendalian daya AC non-invasif melalui stop kontak pintar berbasis modul relai dan sensor probe.</p>
+          </div>
+        </div>
+
+        <div class="split-grid" data-split-container data-ratio="50-50">
+          <!-- Panel Kiri: 4 Tahap Kerja -->
+          <div class="split-left">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div>
+                <h3 class="card-title" style="margin-bottom:0.2em;">Stop Kontak Pintar 220V AC</h3>
+                <p class="card-text">
+                  Teko elektrik Tokotata daya rendah (200W) dihubungkan melalui stop kontak modifikasi tanpa merusak bodi asli teko; jalur fasanya melewati terminal <span class="mono-chip">COM</span> dan <span class="mono-chip">NO</span> modul relai, sementara sakelar teko selalu posisi <span class="mono-chip cyan">ON</span>.
+                </p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div>
+                <h3 class="card-title" style="margin-bottom:0.2em;">Akuisisi Suhu (Sensing)</h3>
+                <p class="card-text">
+                  Probe DS18B20 dicelupkan ke air ketel melalui celah tutup dan dibaca ESP32 via <span class="mono-chip cyan">GPIO 4</span>.
+                </p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div>
+                <h3 class="card-title" style="margin-bottom:0.2em;">Auto Cut-Off Lokal (Edge Safety)</h3>
+                <p class="card-text">
+                  Suhu &lt; target &rarr; Relai <span class="mono-chip">ON</span> &amp; LED Merah menyala (<span class="mono-chip">HEATING</span>). Suhu &gt;= target &rarr; Relai <span class="mono-chip cyan">OFF</span> (listrik terputus), LED Hijau menyala, dan Buzzer berbunyi (<span class="mono-chip cyan">READY</span>).
+                </p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">4</div>
+              <div>
+                <h3 class="card-title" style="margin-bottom:0.2em;">Sinkronisasi Web IoT</h3>
+                <p class="card-text">
+                  Data suhu dikirim tiap 1 detik dan perintah preset diterima via broker MQTT.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Kanvas 3D Tahap 2 -->
+          <div class="split-right">
+            <div class="canvas-toolbar">
+              <div class="view-mode-group" data-canvas-controls="4">
+                <button type="button" class="view-mode-btn active" data-mode="utuh">Utuh</button>
+                <button type="button" class="view-mode-btn" data-mode="xray">Mode X-Ray</button>
+                <button type="button" class="view-mode-btn" data-mode="exploded">Pretel / Exploded</button>
+              </div>
+              <span class="stage-ready-badge">
+                <span class="pulse-dot"></span>
+                <span data-mode-status="4">Mode Tampilan Aktif: Utuh</span>
+              </span>
+            </div>
+
+            <div id="canvas-slide-4" class="canvas-3d-slot" data-view-mode="utuh">
+              <div class="webgl-mount" id="webgl-mount-4"></div>
+              <div class="callout-layer" id="callout-layer-4">
+                <svg class="callout-svg" id="callout-svg-4"></svg>
+              </div>
+              <div class="canvas-hud">
+                <div class="canvas-hud-group">
+                  <button type="button" class="hud-btn" data-reset-cam="4" title="Kembalikan posisi kamera awal">
+                    <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i>
+                    <span>Reset Kamera</span>
+                  </button>
+                  <button type="button" class="hud-btn active" data-toggle-labels="4" title="Tampilkan / Sembunyikan Label Pin 3D">
+                    <i data-lucide="tag" style="width:12px;height:12px;"></i>
+                    <span>Label Pin</span>
+                  </button>
+                </div>
+                <span class="hud-hint">Drag: Putar • Scroll: Zoom</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 5 — Bedah Arsitektur IoT & Komunikasi MQTT (Wadah 3D Tahap 2)
+         ====================================================================== -->
+    <section class="slide" data-slide="5" aria-label="Slide 5: Bedah Arsitektur IoT dan Komunikasi MQTT">
+      <div class="slide-scale-root wide-stage">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 05 • ARSITEKTUR TELEMETRI</div>
+            <h2 class="slide-title">Bedah Arsitektur IoT &amp; Komunikasi MQTT</h2>
+            <p class="slide-subtitle">Komunikasi dua arah latensi rendah antara perangkat ESP32 dan Web Dashboard via HiveMQ WebSocket.</p>
+          </div>
+        </div>
+
+        <div class="split-grid" data-split-container data-ratio="50-50">
+          <!-- Panel Kiri: 3 Layer Arsitektur & 4 Topik MQTT -->
+          <div class="split-left">
+            <div class="card" style="display:flex;flex-direction:column;gap:0.65em;">
+              <h3 class="card-title" style="display:flex;align-items:center;gap:0.5em;">
+                <i data-lucide="layers" style="width:1.1em;height:1.1em;color:var(--accent-cyan);"></i>
+                <span>3 Layer Arsitektur Sistem</span>
+              </h3>
+              <div class="card-text" style="display:flex;flex-direction:column;gap:0.45em;">
+                <div><strong>1. Edge Layer (ESP32):</strong> Akuisisi sensor DS18B20, kontrol relai 220V AC lokal, dan klien MQTT PubSub.</div>
+                <div><strong>2. Broker Layer (HiveMQ WebSocket):</strong> Perantara pesan <em>real-time</em> aman melalui <span class="mono-chip cyan">wss://broker.hivemq.com:8884/mqtt</span>.</div>
+                <div><strong>3. Application Layer (Web Dashboard):</strong> Antarmuka browser dengan MQTT.js untuk monitoring suhu, preset minuman, dan kontrol daya darurat.</div>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;gap:0.6em;">
+              <h3 class="card-title" style="display:flex;align-items:center;gap:0.5em;">
+                <i data-lucide="radio" style="width:1.1em;height:1.1em;color:var(--accent-purple);"></i>
+                <span>4 Topik MQTT Utama</span>
+              </h3>
+              <div style="display:flex;flex-direction:column;gap:0.45em;font-size:0.84em;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4em;padding:0.45em 0.65em;border-radius:0.55em;background:var(--bg-surface-alt);">
+                  <span class="mono-chip cyan">techosmart/kelompok5/telemetri/suhu</span>
+                  <span class="card-text">ESP32 &rarr; Web (Suhu aktual &amp; target)</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4em;padding:0.45em 0.65em;border-radius:0.55em;background:var(--bg-surface-alt);">
+                  <span class="mono-chip cyan">techosmart/kelompok5/status/alat</span>
+                  <span class="card-text">ESP32 &rarr; Web (HEATING / READY / IDLE)</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4em;padding:0.45em 0.65em;border-radius:0.55em;background:var(--bg-surface-alt);">
+                  <span class="mono-chip">techosmart/kelompok5/kontrol/setpoint</span>
+                  <span class="card-text">Web &rarr; ESP32 (Ubah target suhu)</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4em;padding:0.45em 0.65em;border-radius:0.55em;background:var(--bg-surface-alt);">
+                  <span class="mono-chip">techosmart/kelompok5/kontrol/power</span>
+                  <span class="card-text">Web &rarr; ESP32 (Perintah ON / OFF darurat)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Kanvas 3D Tahap 2 -->
+          <div class="split-right">
+            <div class="canvas-toolbar">
+              <div class="view-mode-group" data-canvas-controls="5">
+                <button type="button" class="view-mode-btn active" data-mode="utuh">Utuh</button>
+                <button type="button" class="view-mode-btn" data-mode="xray">Mode X-Ray</button>
+                <button type="button" class="view-mode-btn" data-mode="exploded">Pretel / Exploded</button>
+              </div>
+              <span class="stage-ready-badge">
+                <span class="pulse-dot"></span>
+                <span data-mode-status="5">Mode Tampilan Aktif: Utuh</span>
+              </span>
+            </div>
+
+            <div id="canvas-slide-5" class="canvas-3d-slot" data-view-mode="utuh">
+              <div class="webgl-mount" id="webgl-mount-5"></div>
+              <div class="callout-layer" id="callout-layer-5">
+                <svg class="callout-svg" id="callout-svg-5"></svg>
+              </div>
+              <div class="canvas-hud">
+                <div class="canvas-hud-group">
+                  <button type="button" class="hud-btn" data-reset-cam="5" title="Kembalikan posisi kamera awal">
+                    <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i>
+                    <span>Reset Kamera</span>
+                  </button>
+                  <button type="button" class="hud-btn active" data-toggle-labels="5" title="Tampilkan / Sembunyikan Label Pin 3D">
+                    <i data-lucide="tag" style="width:12px;height:12px;"></i>
+                    <span>Label Pin</span>
+                  </button>
+                </div>
+                <span class="hud-hint">Drag: Putar • Scroll: Zoom</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 6 — Skematik & Konfigurasi Pinout Hardware
+         ====================================================================== -->
+    <section class="slide" data-slide="6" aria-label="Slide 6: Skematik dan Konfigurasi Pinout Hardware">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 06 • PEMETAAN GPIO ESP32</div>
+            <h2 class="slide-title">Skematik &amp; Konfigurasi Pinout Hardware</h2>
+            <p class="slide-subtitle">Distribusi antarmuka digital, One-Wire, dan I2C pada mikrokontroler ESP32 DevKit V1.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Komponen</th>
+                <th>Antarmuka</th>
+                <th>Pin ESP32</th>
+                <th>Fungsi &amp; Logika Sistem</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="strong-cell">Sensor Suhu DS18B20</td>
+                <td>One-Wire (+ Resistor Pull-Up 4,7 kΩ ke 3V3)</td>
+                <td><span class="mono-chip cyan">GPIO 4</span></td>
+                <td>Membaca suhu aktual air secara digital &amp; presisi.</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">Modul Relai 1-Channel</td>
+                <td>Digital Output (5V / 10A)</td>
+                <td><span class="mono-chip">GPIO 23</span></td>
+                <td>Sakelar pemutus jalur fasa AC 220V (terminal COM–NO).</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">LCD 16x2 + Modul I2C</td>
+                <td>I2C (SDA, SCL)</td>
+                <td><span class="mono-chip cyan">GPIO 21, GPIO 22</span></td>
+                <td>Menampilkan suhu aktual, target suhu, dan status lokal.</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">LED Indikator Merah &amp; Hijau</td>
+                <td>Digital Output (+ Resistor 220 Ω)</td>
+                <td><span class="mono-chip">GPIO 14 &amp; GPIO 27</span></td>
+                <td>Merah = Memanaskan (<span class="mono-chip">HEATING</span>), Hijau = Siap (<span class="mono-chip cyan">READY</span>).</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">Active Buzzer</td>
+                <td>Digital Output / PWM</td>
+                <td><span class="mono-chip cyan">GPIO 12</span></td>
+                <td>Alarm audio peringatan saat suhu target tercapai.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 7 — Perbandingan Simulasi Wokwi & Keandalan Kode
+         ====================================================================== -->
+    <section class="slide" data-slide="7" aria-label="Slide 7: Perbandingan Simulasi Wokwi dan Keandalan Kode">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 07 • VERIFIKASI FIRMWARE</div>
+            <h2 class="slide-title">Perbandingan Simulasi Wokwi &amp; Keandalan Kode</h2>
+            <p class="slide-subtitle">Validasi transisi logika status pemanasan hingga proteksi kegagalan sensor pada firmware ESP32.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <article class="card" style="border-color:rgba(244,63,94,0.45);display:flex;flex-direction:column;gap:0.65em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5em;">
+              <div style="display:flex;align-items:center;gap:0.7em;">
+                <div class="card-icon rose"><i data-lucide="flame"></i></div>
+                <h3 class="card-title">Kondisi 1 — Mode HEATING (Suhu &lt; Target)</h3>
+              </div>
+              <span class="mono-chip" style="border-color:rgba(244,63,94,0.5);color:#FB7185;">RELAY HIGH</span>
+            </div>
+            <p class="card-text">
+              Relai aktif (<span class="mono-chip">HIGH</span>), arus listrik mengalir ke elemen pemanas, LED Merah menyala, layar LCD menampilkan <span class="mono-chip">HEATING</span>.
+            </p>
+          </article>
+
+          <article class="card" style="border-color:rgba(16,185,129,0.45);display:flex;flex-direction:column;gap:0.65em;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5em;">
+              <div style="display:flex;align-items:center;gap:0.7em;">
+                <div class="card-icon emerald"><i data-lucide="check-circle-2"></i></div>
+                <h3 class="card-title">Kondisi 2 — Mode READY / Auto Cut-Off (Suhu &gt;= Target)</h3>
+              </div>
+              <span class="mono-chip cyan">RELAY LOW</span>
+            </div>
+            <p class="card-text">
+              Relai terputus (<span class="mono-chip cyan">LOW</span>), arus 220V mati total, LED Hijau menyala, Buzzer berbunyi 3x, LCD menampilkan <span class="mono-chip cyan">READY</span>.
+            </p>
+          </article>
+        </div>
+
+        <div>
+          <div class="slide-eyebrow cyan" style="margin-bottom:0.6em;">3 KEUNGGULAN FIRMWARE (sketch.ino)</div>
+          <div class="grid-3">
+            <article class="card" style="display:flex;flex-direction:column;gap:0.55em;">
+              <div style="display:flex;align-items:center;gap:0.65em;">
+                <div class="card-icon cyan"><i data-lucide="timer"></i></div>
+                <h4 class="card-title">Non-Blocking Timing (<span class="mono-chip cyan">millis()</span>)</h4>
+              </div>
+              <p class="card-text">
+                Pembacaan sensor asinkron tanpa <span class="mono-chip">delay()</span> sehingga komunikasi Wi-Fi/MQTT bebas <em>lag</em>.
+              </p>
+            </article>
+
+            <article class="card" style="display:flex;flex-direction:column;gap:0.55em;">
+              <div style="display:flex;align-items:center;gap:0.65em;">
+                <div class="card-icon emerald"><i data-lucide="shield-alert"></i></div>
+                <h4 class="card-title">Edge Fail-Safe</h4>
+              </div>
+              <p class="card-text">
+                Pemutusan daya berjalan lokal di dalam ESP32 walau koneksi internet terputus.
+              </p>
+            </article>
+
+            <article class="card" style="display:flex;flex-direction:column;gap:0.55em;">
+              <div style="display:flex;align-items:center;gap:0.65em;">
+                <div class="card-icon amber"><i data-lucide="plug-zap"></i></div>
+                <h4 class="card-title">Sensor Fault Protection</h4>
+              </div>
+              <p class="card-text">
+                Deteksi otomatis <span class="mono-chip">DEVICE_DISCONNECTED_C</span> (<span class="mono-chip">-127°C</span>) untuk memutus relai jika kabel sensor lepas.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 8 — Arena Simulasi 5 Menu & Digital Twin 3D (Wadah 3D Tahap 3)
+         ====================================================================== -->
+    <section class="slide" data-slide="8" aria-label="Slide 8: Arena Simulasi 5 Menu dan Digital Twin 3D">
+      <div class="slide-scale-root wide-stage">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow cyan">SLIDE 08 • DIGITAL TWIN INTERAKTIF</div>
+            <h2 class="slide-title">Arena Simulasi 5 Menu &amp; Digital Twin 3D</h2>
+            <p class="slide-subtitle">Uji skenario 5 preset suhu minuman, percepatan waktu simulasi, dan sinkronisasi status MQTT.</p>
+          </div>
+        </div>
+
+        <div class="split-grid" data-split-container data-ratio="50-50">
+          <!-- Panel Kiri: Kontrol Simulasi 5 Preset -->
+          <div class="split-left">
+            <div class="card" style="display:flex;flex-direction:column;gap:0.8em;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5em;">
+                <h3 class="card-title">Pilih Preset Menu Seduhan</h3>
+                <span class="stage-ready-badge" id="mqttSyncIndicator">
+                  <span class="pulse-dot"></span>
+                  <span>MQTT Live Sync</span>
+                </span>
+              </div>
+
+              <div class="preset-grid" id="simPresetGrid">
+                <button type="button" class="preset-btn active" data-preset="Susu" data-target="70">
+                  <span>🥛 Susu</span>
+                  <span class="mono-chip cyan">70°C</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="Teh Hijau" data-target="80">
+                  <span>🍵 Teh Hijau</span>
+                  <span class="mono-chip cyan">80°C</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="Kopi" data-target="90">
+                  <span>☕ Kopi</span>
+                  <span class="mono-chip cyan">90°C</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="Mie Instan" data-target="100">
+                  <span>🍜 Mie Instan</span>
+                  <span class="mono-chip cyan">100°C</span>
+                </button>
+                <button type="button" class="preset-btn comedy" data-preset="Kepala Kambing (Mode Komedi)" data-target="100">
+                  <span>🐐 Kepala Kambing — Mode Komedi</span>
+                  <span class="mono-chip">100°C</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;gap:0.75em;">
+              <h3 class="card-title">Kontrol Kecepatan &amp; Reset</h3>
+              <div class="sim-action-row">
+                <button type="button" class="sim-btn active" data-speed="1">⚡ Kecepatan 1x</button>
+                <button type="button" class="sim-btn" data-speed="5">🚀 Kecepatan 5x</button>
+                <button type="button" class="sim-btn reset" id="btnSimReset">
+                  <i data-lucide="rotate-ccw" style="width:1em;height:1em;"></i>
+                  <span>Reset 28°C</span>
+                </button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.6em;padding-top:0.4em;border-top:1px solid var(--border-subtle);">
+                <div style="padding:0.55em;border-radius:0.65em;background:var(--bg-surface-alt);">
+                  <div class="card-text" style="font-size:0.72em;">Menu Aktif</div>
+                  <div id="simActiveMenu" style="font-weight:700;font-size:0.86em;color:var(--text-primary);">Susu</div>
+                </div>
+                <div style="padding:0.55em;border-radius:0.65em;background:var(--bg-surface-alt);">
+                  <div class="card-text" style="font-size:0.72em;">Target Suhu</div>
+                  <div id="simTargetTemp" style="font-family:var(--font-mono);font-weight:800;font-size:0.95em;color:var(--text-cyan);">70°C</div>
+                </div>
+                <div style="padding:0.55em;border-radius:0.65em;background:var(--bg-surface-alt);">
+                  <div class="card-text" style="font-size:0.72em;">Suhu Awal</div>
+                  <div id="simCurrentTemp" style="font-family:var(--font-mono);font-weight:800;font-size:0.95em;color:var(--text-accent);">28.0°C</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Wadah Kanvas 3D Tahap 3 -->
+          <div class="split-right">
+            <div class="canvas-toolbar">
+              <span class="mono-chip cyan">Digital Twin 3D Arena</span>
+              <span class="stage-ready-badge">
+                <span class="pulse-dot"></span>
+                <span>Siap untuk Render 3D Tahap 3</span>
+              </span>
+            </div>
+
+            <div id="canvas-slide-8" class="canvas-3d-slot is-placeholder">
+              <div class="canvas-placeholder-box">
+                <div class="card-icon cyan"><i data-lucide="sparkles"></i></div>
+                <h4 class="card-title">Kanvas 3D: Digital Twin Arena Simulasi</h4>
+                <p class="card-text" style="font-size:0.82em;">
+                  Wadah <span class="mono-chip cyan">#canvas-slide-8</span> siap menjalankan simulasi fisik teko, uap, LED, &amp; relai 3D pada Tahap 3.
+                </p>
+                <span class="mono-chip" id="simStageSummary">Preset: Susu (70°C) • Speed: 1x • Suhu: 28.0°C</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 9 — Rencana Anggaran Biaya (RAB) Purwarupa
+         ====================================================================== -->
+    <section class="slide" data-slide="9" aria-label="Slide 9: Rencana Anggaran Biaya Purwarupa">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 09 • ESTIMASI BIAYA PRODUKSI</div>
+            <h2 class="slide-title">Rencana Anggaran Biaya (RAB) Purwarupa</h2>
+            <p class="slide-subtitle">Rincian kebutuhan perangkat keras purwarupa Techo Smart dengan biaya efisien dan terjangkau.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:3.5em;">No</th>
+                <th>Nama Komponen</th>
+                <th>Spesifikasi &amp; Fungsi</th>
+                <th class="num-cell">Estimasi Biaya</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="strong-cell">1</td>
+                <td class="strong-cell">ESP32 DevKit V1</td>
+                <td>Mikrokontroler 32-bit Wi-Fi terintegrasi</td>
+                <td class="num-cell">Rp 55.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">2</td>
+                <td class="strong-cell">Sensor Suhu DS18B20</td>
+                <td><em>Waterproof probe stainless steel</em> (kabel 1 m)</td>
+                <td class="num-cell">Rp 25.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">3</td>
+                <td class="strong-cell">Modul Relai 1-Channel</td>
+                <td>Sakelar isolasi 5V ke 250V AC / 10A</td>
+                <td class="num-cell">Rp 15.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">4</td>
+                <td class="strong-cell">LCD 16x2 + Modul I2C</td>
+                <td>Layar penampil suhu &amp; status lokal</td>
+                <td class="num-cell">Rp 35.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">5</td>
+                <td class="strong-cell">Buzzer Aktif, 2x LED, &amp; Resistor</td>
+                <td>Indikator suara dan visual status pemanasan</td>
+                <td class="num-cell">Rp 5.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">6</td>
+                <td class="strong-cell">Teko Elektrik Tokotata</td>
+                <td>Gelas pemanas <em>stainless</em> 220V AC daya rendah (200W)</td>
+                <td class="num-cell">Rp 40.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">7</td>
+                <td class="strong-cell">Steker, Stop Kontak, &amp; Kabel AC</td>
+                <td>Instalasi stop kontak pintar kendali relai</td>
+                <td class="num-cell">Rp 20.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">8</td>
+                <td class="strong-cell">Box Proyek Plastik (<em>Enclosure</em>)</td>
+                <td>Pelindung rangkaian ESP32 &amp; relai 220V AC</td>
+                <td class="num-cell">Rp 15.000</td>
+              </tr>
+              <tr>
+                <td class="strong-cell">9</td>
+                <td class="strong-cell">Adaptor 5V + Kabel Jumper &amp; PCB</td>
+                <td>Catu daya mikrokontroler &amp; jalur sirkuit</td>
+                <td class="num-cell">Rp 40.000</td>
+              </tr>
+              <tr class="total-row">
+                <td colspan="3">TOTAL ESTIMASI ANGGARAN PURWARUPA</td>
+                <td class="num-cell">Rp 250.000</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SLIDE 10 — Kesimpulan, Pengembangan Lanjutan, & Penutup
+         ====================================================================== -->
+    <section class="slide" data-slide="10" aria-label="Slide 10: Kesimpulan, Pengembangan Lanjutan, dan Penutup">
+      <div class="slide-scale-root">
+        <div class="slide-header">
+          <div>
+            <div class="slide-eyebrow">SLIDE 10 • PENUTUP PROYEK</div>
+            <h2 class="slide-title">Kesimpulan, Pengembangan Lanjutan, &amp; Penutup</h2>
+            <p class="slide-subtitle">Capaian sistem proteksi daya otomatis berbasis IoT dan arah pengembangan masa depan.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <article class="card" style="display:flex;flex-direction:column;gap:0.8em;">
+            <div style="display:flex;align-items:center;gap:0.7em;">
+              <div class="card-icon emerald"><i data-lucide="award"></i></div>
+              <h3 class="card-title">Ringkasan Kesimpulan</h3>
+            </div>
+            <div class="card-text" style="display:flex;flex-direction:column;gap:0.65em;">
+              <div style="display:flex;gap:0.55em;align-items:flex-start;">
+                <span class="mono-chip cyan">01</span>
+                <span>Sistem <strong>Auto Cut-Off 220V AC</strong> berbasis ESP32 dan sensor DS18B20 berhasil memutus aliran daya secara otomatis dan presisi tepat pada suhu target, mencegah risiko <em>overheating</em> dan <em>dry-boiling</em> meskipun koneksi Wi-Fi terputus.</span>
+              </div>
+              <div style="display:flex;gap:0.55em;align-items:flex-start;">
+                <span class="mono-chip">02</span>
+                <span>Integrasi protokol <strong>MQTT WebSocket</strong> memungkinkan pemantauan suhu <em>real-time</em>, pemilihan preset minuman, kendali daya darurat dua arah, serta peringatan dini ganda (alarm lokal &amp; notifikasi web).</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card" style="display:flex;flex-direction:column;gap:0.8em;">
+            <div style="display:flex;align-items:center;gap:0.7em;">
+              <div class="card-icon cyan"><i data-lucide="rocket"></i></div>
+              <h3 class="card-title">Rencana Pengembangan Lanjutan</h3>
+            </div>
+            <div class="card-text" style="display:flex;flex-direction:column;gap:0.65em;">
+              <div style="display:flex;gap:0.55em;align-items:flex-start;">
+                <span class="mono-chip cyan">ACS712</span>
+                <span>Penambahan sensor arus <strong>ACS712</strong> untuk memantau konsumsi daya listrik (Watt/kWh) dan estimasi biaya pada dashboard.</span>
+              </div>
+              <div style="display:flex;gap:0.55em;align-items:flex-start;">
+                <span class="mono-chip">VOICE</span>
+                <span>Integrasi perintah suara (<em>Voice Command</em>) via Google Assistant.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="closing-banner">
+          <div>
+            <div class="slide-eyebrow" style="margin-bottom:0.4em;">AKHIR PRESENTASI</div>
+            <h3 class="slide-title" style="font-size:1.35em;">TERIMA KASIH — Kelompok 5 Teknik Informatika UNISLA</h3>
+            <p class="card-text" style="margin-top:0.25em;">Silakan akses dashboard demo online atau lanjutkan diskusi tanya jawab.</p>
+          </div>
+          <a href="https://abdullah-elardasy.github.io/techo-smart-iot/" target="_blank" rel="noopener noreferrer" class="demo-link">
+            <i data-lucide="external-link" style="width:1.1em;height:1.1em;"></i>
+            <span>https://abdullah-elardasy.github.io/techo-smart-iot/</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       BOTTOM PROGRESS DOTS & KEYBOARD SHORTCUT HINTS
+       ======================================================================== -->
+  <footer class="bottom-bar">
+    <div class="dot-nav" id="dotNav" aria-label="Indikator Titik Slide"></div>
+    <div class="hide-sm">
+      Pintasan: <span class="kbd-hint">&larr;</span> <span class="kbd-hint">&rarr;</span> <span class="kbd-hint">Space</span> Navigasi • <span class="kbd-hint">F</span> Full-Screen
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const TOTAL_SLIDES = 10;
+      const SPLIT_SLIDES = new Set([4, 5, 8]);
+      const SCALE_MIN = 80;
+      const SCALE_MAX = 130;
+      const SCALE_STEP = 10;
+
+      const state = {
+        currentSlide: 1,
+        uiScale: 100,
+        theme: 'dark',
+        splitRatio: '50-50',
+        simPreset: 'Susu',
+        simTarget: 70,
+        simSpeed: 1,
+        simTemp: 28.0
+      };
+
+      const htmlEl = document.documentElement;
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const slideJump = document.getElementById('slideJump');
+      const pageIndicator = document.getElementById('pageIndicator');
+      const progressFill = document.getElementById('progressFill');
+      const splitSwitcher = document.getElementById('splitSwitcher');
+      const splitBtns = Array.from(document.querySelectorAll('.split-btn'));
+      const btnScaleDown = document.getElementById('btnScaleDown');
+      const btnScaleUp = document.getElementById('btnScaleUp');
+      const scaleLabel = document.getElementById('scaleLabel');
+      const btnTheme = document.getElementById('btnTheme');
+      const themeLabel = document.getElementById('themeLabel');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const fsLabel = document.getElementById('fsLabel');
+      const dotNav = document.getElementById('dotNav');
+
+      // Build bottom dots
+      for (let i = 1; i <= TOTAL_SLIDES; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot-btn' + (i === 1 ? ' active' : '');
+        dot.title = `Slide ${i}`;
+        dot.setAttribute('aria-label', `Ke Slide ${i}`);
+        dot.addEventListener('click', () => goToSlide(i));
+        dotNav.appendChild(dot);
+      }
+      const dots = Array.from(dotNav.querySelectorAll('.dot-btn'));
+
+      function goToSlide(targetNum) {
+        const nextNum = Math.max(1, Math.min(TOTAL_SLIDES, Number(targetNum) || 1));
+        state.currentSlide = nextNum;
+
+        slides.forEach((slide) => {
+          const num = Number(slide.dataset.slide);
+          const isActive = num === nextNum;
+          slide.classList.toggle('active', isActive);
+          if (isActive) {
+            slide.scrollTop = 0;
+          }
+        });
+
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx + 1 === nextNum);
+        });
+
+        slideJump.value = String(nextNum);
+        pageIndicator.textContent = `${nextNum} / ${TOTAL_SLIDES}`;
+        progressFill.style.width = `${(nextNum / TOTAL_SLIDES) * 100}%`;
+
+        btnPrev.disabled = nextNum === 1;
+        btnNext.disabled = nextNum === TOTAL_SLIDES;
+
+        // Show Split-View Layout Switcher only on Slides 4, 5, 8
+        splitSwitcher.classList.toggle('visible', SPLIT_SLIDES.has(nextNum));
+
+        // Notify Stage 2 / Stage 3 listeners
+        window.dispatchEvent(new CustomEvent('techo:slide-change', {
+          detail: { slide: nextNum }
+        }));
+      }
+
+      function applyScale(newScale) {
+        const clamped = Math.max(SCALE_MIN, Math.min(SCALE_MAX, newScale));
+        state.uiScale = clamped;
+        htmlEl.style.setProperty('--ui-scale', String(clamped / 100));
+        scaleLabel.textContent = `${clamped}%`;
+        btnScaleDown.disabled = clamped <= SCALE_MIN;
+        btnScaleUp.disabled = clamped >= SCALE_MAX;
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        htmlEl.setAttribute('data-theme', theme);
+        const isDark = theme === 'dark';
+        themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Futuristik';
+        const iconEl = document.getElementById('themeIcon');
+        if (iconEl) {
+          iconEl.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+          lucide.createIcons();
+        }
+        window.dispatchEvent(new CustomEvent('techo:theme-change', {
+          detail: { theme }
+        }));
+      }
+
+      function applySplitRatio(ratio) {
+        state.splitRatio = ratio;
+        document.querySelectorAll('[data-split-container]').forEach((grid) => {
+          grid.setAttribute('data-ratio', ratio);
+        });
+        splitBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.split === ratio);
+        });
+        window.dispatchEvent(new CustomEvent('techo:layout-change', {
+          detail: { slide: state.currentSlide, ratio }
+        }));
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          console.warn('Fullscreen request failed:', err);
+        }
+      }
+
+      function syncFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement);
+        fsLabel.textContent = isFs ? 'Keluar Full-Screen' : 'Full-Screen (F)';
+        btnFullscreen.classList.toggle('active', isFs);
+        const iconEl = document.getElementById('fsIcon');
+        if (iconEl) {
+          iconEl.setAttribute('data-lucide', isFs ? 'minimize-2' : 'maximize-2');
+          lucide.createIcons();
+        }
+      }
+
+      // Event bindings: Global Navigation
+      btnPrev.addEventListener('click', () => goToSlide(state.currentSlide - 1));
+      btnNext.addEventListener('click', () => goToSlide(state.currentSlide + 1));
+      slideJump.addEventListener('change', (e) => {
+        goToSlide(Number(e.target.value));
+        e.target.blur();
+      });
+
+      // Scale controls
+      btnScaleDown.addEventListener('click', () => applyScale(state.uiScale - SCALE_STEP));
+      btnScaleUp.addEventListener('click', () => applyScale(state.uiScale + SCALE_STEP));
+
+      // Theme control
+      btnTheme.addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      // Fullscreen control
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', syncFullscreenUI);
+
+      // Split-view buttons
+      splitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applySplitRatio(btn.dataset.split));
+      });
+
+      // Keyboard navigation: ArrowLeft, ArrowRight, Space, F
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+          return;
+        }
+
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToSlide(state.currentSlide + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(state.currentSlide - 1);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          if (e.shiftKey) {
+            goToSlide(state.currentSlide - 1);
+          } else {
+            goToSlide(state.currentSlide + 1);
+          }
+        } else if (e.key === 'f' || e.key === 'F') {
+          if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            toggleFullscreen();
+          }
+        }
+      });
+
+      // View mode buttons on Slide 4 & Slide 5 (ready for Three.js hooks)
+      const modeNames = {
+        utuh: 'Utuh',
+        xray: 'Mode X-Ray',
+        exploded: 'Pretel / Exploded'
+      };
+
+      document.querySelectorAll('[data-canvas-controls]').forEach((group) => {
+        const slideId = group.getAttribute('data-canvas-controls');
+        const canvasEl = document.getElementById(`canvas-slide-${slideId}`);
+        const statusChip = document.querySelector(`[data-mode-status="${slideId}"]`);
+        const buttons = Array.from(group.querySelectorAll('.view-mode-btn'));
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mode = btn.dataset.mode;
+            buttons.forEach((b) => b.classList.toggle('active', b === btn));
+            if (canvasEl) {
+              canvasEl.setAttribute('data-view-mode', mode);
+            }
+            if (statusChip) {
+              statusChip.textContent = `Mode Tampilan Aktif: ${modeNames[mode] || mode}`;
+            }
+            window.dispatchEvent(new CustomEvent('techo:canvas-mode', {
+              detail: { slide: Number(slideId), mode }
+            }));
+          });
+        });
+      });
+
+      // Slide 8 Simulation Left-Panel Interactive Controls
+      const simPresetBtns = Array.from(document.querySelectorAll('#simPresetGrid .preset-btn'));
+      const simSpeedBtns = Array.from(document.querySelectorAll('[data-speed]'));
+      const btnSimReset = document.getElementById('btnSimReset');
+      const simActiveMenu = document.getElementById('simActiveMenu');
+      const simTargetTemp = document.getElementById('simTargetTemp');
+      const simCurrentTemp = document.getElementById('simCurrentTemp');
+      const simStageSummary = document.getElementById('simStageSummary');
+
+      function updateSimSummary() {
+        simActiveMenu.textContent = state.simPreset;
+        simTargetTemp.textContent = `${state.simTarget}°C`;
+        simCurrentTemp.textContent = `${state.simTemp.toFixed(1)}°C`;
+        simStageSummary.textContent = `Preset: ${state.simPreset} (${state.simTarget}°C) • Speed: ${state.simSpeed}x • Suhu: ${state.simTemp.toFixed(1)}°C`;
+        window.dispatchEvent(new CustomEvent('techo:sim-state', {
+          detail: {
+            preset: state.simPreset,
+            target: state.simTarget,
+            speed: state.simSpeed,
+            temp: state.simTemp
+          }
+        }));
+      }
+
+      simPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          simPresetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          state.simPreset = btn.dataset.preset;
+          state.simTarget = Number(btn.dataset.target);
+          updateSimSummary();
+        });
+      });
+
+      simSpeedBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          simSpeedBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          state.simSpeed = Number(btn.dataset.speed);
+          updateSimSummary();
+        });
+      });
+
+      btnSimReset.addEventListener('click', () => {
+        state.simTemp = 28.0;
+        updateSimSummary();
+      });
+
+      // Initialize icons and state
+      lucide.createIcons();
+      applyScale(100);
+      applyTheme('dark');
+      applySplitRatio('50-50');
+      goToSlide(1);
+    })();
+  </script>
+
+  <!-- ========================================================================
+       TAHAP 2: MESIN RENDER 3D INTERAKTIF (THREE.JS + ORBITCONTROLS)
+       Slide 4 (#canvas-slide-4) & Slide 5 (#canvas-slide-5)
+       ======================================================================== -->
+  <script>
+    (function () {
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        console.warn('Three.js atau OrbitControls gagal dimuat.');
+        return;
+      }
+
+      const Techo3D = {};
+
+      /* --------------------------------------------------------------------
+         1. TEXTURE & STUDIO ENVIRONMENT HELPERS
+         -------------------------------------------------------------------- */
+      function createBrushedMetalTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#c8cfd8';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y++) {
+          const shade = 175 + Math.floor(Math.random() * 55);
+          ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
+          ctx.fillRect(0, y, 256, 1);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 2);
+        return tex;
+      }
+
+      function createStudioEnvironment(renderer) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x1b1633);
+
+        const softboxMat1 = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const softboxMat2 = new THREE.MeshBasicMaterial({ color: 0x99f6e4 });
+        const softboxMat3 = new THREE.MeshBasicMaterial({ color: 0xc4b5fd });
+
+        const box1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), softboxMat1);
+        box1.position.set(6, 8, 6);
+        box1.lookAt(0, 0, 0);
+        envScene.add(box1);
+
+        const box2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), softboxMat2);
+        box2.position.set(-8, 5, 4);
+        box2.lookAt(0, 0, 0);
+        envScene.add(box2);
+
+        const box3 = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), softboxMat3);
+        box3.position.set(0, 9, -8);
+        box3.lookAt(0, 0, 0);
+        envScene.add(box3);
+
+        const envRT = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return envRT.texture;
+      }
+
+      function setMaterialOpacity(mat, opacity) {
+        if (!mat) return;
+        const clamped = Math.max(0, Math.min(1, opacity));
+        mat.opacity = clamped;
+        const isTranslucent = clamped < 0.985;
+        if (mat.transparent !== isTranslucent) {
+          mat.transparent = isTranslucent;
+          mat.needsUpdate = true;
+        }
+        mat.depthWrite = clamped > 0.92;
+      }
+
+      function lerpVal(current, target, speed, dt) {
+        return current + (target - current) * Math.min(1, speed * dt);
+      }
+
+      /* --------------------------------------------------------------------
+         2. PROJECTED SVG + HTML CALLOUT LEADER LINES MANAGER
+         -------------------------------------------------------------------- */
+      function createCalloutManager(layerEl, svgEl) {
+        const entries = [];
+        const tmpVec = new THREE.Vector3();
+
+        function addCallout(cfg) {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('class', 'callout-line' + (cfg.variant === 'purple' ? ' purple' : ''));
+          svgEl.appendChild(line);
+
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('class', 'callout-dot');
+          dot.setAttribute('r', '3.5');
+          svgEl.appendChild(dot);
+
+          const pill = document.createElement('div');
+          pill.className = 'callout-pill' + (cfg.variant ? ' ' + cfg.variant : '');
+          pill.textContent = cfg.text;
+          layerEl.appendChild(pill);
+
+          entries.push({ ...cfg, line, dot, pill });
+        }
+
+        function update(camera, width, height, modeState) {
+          if (!width || !height || layerEl.classList.contains('hidden-labels')) return;
+
+          entries.forEach((item) => {
+            const visible = item.visibleFn ? item.visibleFn(modeState) : true;
+            if (!visible) {
+              item.line.style.display = 'none';
+              item.dot.style.display = 'none';
+              item.pill.style.display = 'none';
+              return;
+            }
+
+            tmpVec.copy(item.localOffset || new THREE.Vector3());
+            item.anchorObj.localToWorld(tmpVec);
+            tmpVec.project(camera);
+
+            if (tmpVec.z > 1 || tmpVec.z < -1) {
+              item.line.style.display = 'none';
+              item.dot.style.display = 'none';
+              item.pill.style.display = 'none';
+              return;
+            }
+
+            item.line.style.display = '';
+            item.dot.style.display = '';
+            item.pill.style.display = '';
+
+            const ax = (tmpVec.x * 0.5 + 0.5) * width;
+            const ay = (-tmpVec.y * 0.5 + 0.5) * height;
+
+            const ox = item.screenOffset ? item.screenOffset[0] : 0;
+            const oy = item.screenOffset ? item.screenOffset[1] : -36;
+
+            const halfW = Math.max(54, (item.pill.offsetWidth || 120) / 2 + 8);
+            const lx = Math.max(halfW, Math.min(width - halfW, ax + ox));
+            const ly = Math.max(20, Math.min(height - 52, ay + oy));
+
+            item.line.setAttribute('x1', ax.toFixed(1));
+            item.line.setAttribute('y1', ay.toFixed(1));
+            item.line.setAttribute('x2', lx.toFixed(1));
+            item.line.setAttribute('y2', ly.toFixed(1));
+
+            item.dot.setAttribute('cx', ax.toFixed(1));
+            item.dot.setAttribute('cy', ay.toFixed(1));
+
+            item.pill.style.left = `${lx.toFixed(1)}px`;
+            item.pill.style.top = `${ly.toFixed(1)}px`;
+          });
+        }
+
+        return { addCallout, update };
+      }
+
+      /* --------------------------------------------------------------------
+         3. REUSABLE TOKOTATA ELECTRIC KETTLE BUILDER (BASED ON REFERENCE PHOTOS)
+         -------------------------------------------------------------------- */
+      Techo3D.buildTokotataKettle = function (metalTex) {
+        const root = new THREE.Group();
+
+        // Materials
+        const stainlessMat = new THREE.MeshStandardMaterial({
+          color: 0xe6ebf2,
+          metalness: 0.90,
+          roughness: 0.24,
+          roughnessMap: metalTex,
+          bumpMap: metalTex,
+          bumpScale: 0.004,
+          side: THREE.DoubleSide
+        });
+
+        const stainlessFrontLeftMat = stainlessMat.clone();
+        const stainlessFrontRightMat = stainlessMat.clone();
+        const lidMat = stainlessMat.clone();
+
+        const blackPlasticMat = new THREE.MeshStandardMaterial({
+          color: 0x16181f,
+          metalness: 0.14,
+          roughness: 0.52
+        });
+
+        const blackMatteMat = new THREE.MeshStandardMaterial({
+          color: 0x101218,
+          metalness: 0.08,
+          roughness: 0.68
+        });
+
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.25,
+          metalness: 0.05,
+          roughness: 0.18,
+          transparent: true,
+          opacity: 0.56,
+          depthWrite: false
+        });
+
+        const heaterDiscMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          metalness: 0.78,
+          roughness: 0.30
+        });
+
+        const heaterCoilMat = new THREE.MeshStandardMaterial({
+          color: 0xf97316,
+          emissive: 0xf97316,
+          emissiveIntensity: 1.35,
+          roughness: 0.32
+        });
+
+        const pilotLampMat = new THREE.MeshStandardMaterial({
+          color: 0xff8a00,
+          emissive: 0xff6b00,
+          emissiveIntensity: 1.8,
+          roughness: 0.2
+        });
+
+        // A. Alas Plastik Hitam Berventilasi (y = 0 .. 0.68)
+        const baseGroup = new THREE.Group();
+        root.add(baseGroup);
+
+        // 4 Kaki penyangga bawah (Photo 4)
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2 + Math.PI / 4;
+          const foot = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.085, 0.075, 0.09, 16),
+            blackMatteMat
+          );
+          foot.position.set(Math.cos(ang) * 0.64, 0.045, Math.sin(ang) * 0.64);
+          foot.castShadow = true;
+          baseGroup.add(foot);
+        }
+
+        // Bottom vented plate
+        const ventPlate = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.76, 0.74, 0.04, 36),
+          blackMatteMat
+        );
+        ventPlate.position.y = 0.09;
+        baseGroup.add(ventPlate);
+
+        for (let v = 0; v < 8; v++) {
+          const a = (v * Math.PI) / 4;
+          const ventSlot = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.018, 0.035),
+            new THREE.MeshBasicMaterial({ color: 0x050608 })
+          );
+          ventSlot.position.set(Math.cos(a) * 0.44, 0.072, Math.sin(a) * 0.44);
+          ventSlot.rotation.y = -a;
+          baseGroup.add(ventSlot);
+        }
+
+        // Skirt plastik hitam melengkung dengan collar atas (Photo 1 & 4)
+        const skirtPts = [
+          new THREE.Vector2(0.75, 0.09),
+          new THREE.Vector2(0.81, 0.14),
+          new THREE.Vector2(0.87, 0.48),
+          new THREE.Vector2(0.895, 0.60),
+          new THREE.Vector2(0.905, 0.66),
+          new THREE.Vector2(0.86, 0.68),
+          new THREE.Vector2(0.0, 0.68)
+        ];
+        const skirtMesh = new THREE.Mesh(new THREE.LatheGeometry(skirtPts, 48), blackPlasticMat);
+        skirtMesh.castShadow = true;
+        skirtMesh.receiveShadow = true;
+        baseGroup.add(skirtMesh);
+
+        // Decorative collar band near stainless junction
+        const collarRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.895, 0.018, 12, 48),
+          blackMatteMat
+        );
+        collarRing.rotation.x = Math.PI / 2;
+        collarRing.position.y = 0.675;
+        baseGroup.add(collarRing);
+
+        // AC Socket housing + Pilot Orange Lamp + ON Switch (Photo 4 & 5, below handle side +X)
+        const socketGroup = new THREE.Group();
+        socketGroup.position.set(0.84, 0.27, 0.0);
+        baseGroup.add(socketGroup);
+
+        const socketHousing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.24, 0.34),
+          blackMatteMat
+        );
+        socketHousing.castShadow = true;
+        socketGroup.add(socketHousing);
+
+        // Plugged AC Boot going out from kettle socket
+        const plugBoot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.17, 0.26),
+          new THREE.MeshStandardMaterial({ color: 0x1c1f28, roughness: 0.55 })
+        );
+        plugBoot.position.set(0.16, -0.02, 0.0);
+        socketGroup.add(plugBoot);
+
+        const strainRelief = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.042, 0.056, 0.22, 16),
+          blackMatteMat
+        );
+        strainRelief.rotation.z = -Math.PI / 2;
+        strainRelief.position.set(0.36, -0.02, 0.0);
+        socketGroup.add(strainRelief);
+
+        // Glowing orange heating pilot lamp right above AC plug (Photo 5!)
+        const pilotLed = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 14, 14),
+          pilotLampMat
+        );
+        pilotLed.position.set(0.085, 0.155, 0.0);
+        socketGroup.add(pilotLed);
+
+        // Small red ON power switch next to socket
+        const rockerSwitch = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.09, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4 })
+        );
+        rockerSwitch.position.set(0.05, 0.13, -0.22);
+        rockerSwitch.rotation.y = 0.24;
+        socketGroup.add(rockerSwitch);
+
+        // B. Bodi Silinder Stainless Steel (y = 0.68 .. 2.02)
+        // Dibagi menjadi: backHalf (180 deg) + frontLeftQuarter (90 deg) + frontRightQuarter (90 deg)
+        const wallHeight = 1.34;
+        const wallY = 0.68 + wallHeight / 2;
+        const wallR = 0.90;
+
+        // Back half (-90 to +90 around -Z => thetaStart = Math.PI/2 to 3*Math.PI/2)
+        const backWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(wallR, wallR * 0.99, wallHeight, 36, 1, true, Math.PI * 0.5, Math.PI),
+          stainlessMat
+        );
+        backWall.position.y = wallY;
+        backWall.castShadow = true;
+        root.add(backWall);
+
+        // Rolled lip on back half
+        const backRim = new THREE.Mesh(
+          new THREE.TorusGeometry(wallR + 0.022, 0.024, 12, 36, Math.PI),
+          stainlessMat
+        );
+        backRim.rotation.x = Math.PI / 2;
+        backRim.rotation.z = Math.PI;
+        backRim.position.y = 2.02;
+        root.add(backRim);
+
+        // Front Left Quarter (thetaStart = 3*Math.PI/2, len = Math.PI/2 -> from -X to +Z)
+        const frontLeftGroup = new THREE.Group();
+        root.add(frontLeftGroup);
+        const frontLeftWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(wallR, wallR * 0.99, wallHeight, 24, 1, true, Math.PI * 1.5, Math.PI * 0.5),
+          stainlessFrontLeftMat
+        );
+        frontLeftWall.position.y = wallY;
+        frontLeftGroup.add(frontLeftWall);
+
+        const frontLeftRim = new THREE.Mesh(
+          new THREE.TorusGeometry(wallR + 0.022, 0.024, 12, 24, Math.PI * 0.5),
+          stainlessFrontLeftMat
+        );
+        frontLeftRim.rotation.x = Math.PI / 2;
+        frontLeftRim.rotation.z = Math.PI * 0.5;
+        frontLeftRim.position.y = 2.02;
+        frontLeftGroup.add(frontLeftRim);
+
+        // Front Right Quarter (thetaStart = 0, len = Math.PI/2 -> from +Z to +X)
+        const frontRightGroup = new THREE.Group();
+        root.add(frontRightGroup);
+        const frontRightWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(wallR, wallR * 0.99, wallHeight, 24, 1, true, 0, Math.PI * 0.5),
+          stainlessFrontRightMat
+        );
+        frontRightWall.position.y = wallY;
+        frontRightGroup.add(frontRightWall);
+
+        const frontRightRim = new THREE.Mesh(
+          new THREE.TorusGeometry(wallR + 0.022, 0.024, 12, 24, Math.PI * 0.5),
+          stainlessFrontRightMat
+        );
+        frontRightRim.rotation.x = Math.PI / 2;
+        frontRightRim.position.y = 2.02;
+        frontRightGroup.add(frontRightRim);
+
+        // C. Gagang Samping Ergonomis Hitam (Exact Tokotata silhouette on +X)
+        const handleGroup = new THREE.Group();
+        handleGroup.position.set(0.88, 0.72, 0.0);
+        root.add(handleGroup);
+
+        const hShape = new THREE.Shape();
+        hShape.moveTo(0.0, 0.62);
+        hShape.lineTo(0.0, 1.24);
+        hShape.quadraticCurveTo(0.07, 1.32, 0.14, 1.30);
+        hShape.quadraticCurveTo(0.38, 1.23, 0.56, 1.22);
+        hShape.quadraticCurveTo(0.66, 1.21, 0.63, 1.02);
+        hShape.bezierCurveTo(0.61, 0.72, 0.54, 0.35, 0.32, 0.05);
+        hShape.quadraticCurveTo(0.20, -0.04, 0.10, 0.02);
+        hShape.quadraticCurveTo(0.18, 0.08, 0.25, 0.18);
+        // Inner ergonomic finger scallops
+        hShape.quadraticCurveTo(0.38, 0.36, 0.31, 0.50);
+        hShape.quadraticCurveTo(0.38, 0.66, 0.32, 0.80);
+        hShape.quadraticCurveTo(0.38, 0.94, 0.24, 1.00);
+        hShape.quadraticCurveTo(0.10, 1.02, 0.0, 0.92);
+        hShape.closePath();
+
+        const handleGeo = new THREE.ExtrudeGeometry(hShape, {
+          depth: 0.13,
+          bevelEnabled: true,
+          bevelThickness: 0.024,
+          bevelSize: 0.022,
+          bevelSegments: 3
+        });
+        handleGeo.translate(0, 0, -0.065);
+        const handleMesh = new THREE.Mesh(handleGeo, blackPlasticMat);
+        handleMesh.castShadow = true;
+        handleGroup.add(handleMesh);
+
+        // Mounting bracket shield flush on stainless side (Photo 5)
+        const mountPad = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 0.68, 0.24),
+          blackMatteMat
+        );
+        mountPad.position.set(0.02, 0.94, 0);
+        handleGroup.add(mountPad);
+
+        // D. Pelat Elemen Pemanas Dasar (y = 0.73)
+        const heatingPlateGroup = new THREE.Group();
+        heatingPlateGroup.position.y = 0.73;
+        root.add(heatingPlateGroup);
+
+        const baseDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.84, 0.84, 0.05, 40),
+          heaterDiscMat
+        );
+        heatingPlateGroup.add(baseDisc);
+
+        [0.24, 0.45, 0.66].forEach((r) => {
+          const coilRing = new THREE.Mesh(
+            new THREE.TorusGeometry(r, 0.022, 10, 40),
+            heaterCoilMat
+          );
+          coilRing.rotation.x = Math.PI / 2;
+          coilRing.position.y = 0.026;
+          heatingPlateGroup.add(coilRing);
+        });
+
+        // E. Volume Air + Gelembung Mikro
+        const waterGroup = new THREE.Group();
+        root.add(waterGroup);
+
+        const waterCylinder = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.84, 0.83, 0.88, 36),
+          waterMat
+        );
+        waterCylinder.position.y = 1.21;
+        waterGroup.add(waterCylinder);
+
+        const waterSurface = new THREE.Mesh(
+          new THREE.CircleGeometry(0.84, 36),
+          new THREE.MeshStandardMaterial({
+            color: 0x7dd3fc,
+            emissive: 0x0ea5e9,
+            emissiveIntensity: 0.35,
+            transparent: true,
+            opacity: 0.72,
+            roughness: 0.1,
+            side: THREE.DoubleSide
+          })
+        );
+        waterSurface.rotation.x = -Math.PI / 2;
+        waterSurface.position.y = 1.65;
+        waterGroup.add(waterSurface);
+
+        // Micro-bubbles inside water
+        const bubbles = [];
+        const bubbleMat = new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.75
+        });
+        for (let b = 0; b < 22; b++) {
+          const bub = new THREE.Mesh(
+            new THREE.SphereGeometry(0.018 + (b % 3) * 0.008, 8, 8),
+            bubbleMat
+          );
+          const angle = Math.random() * Math.PI * 2;
+          const rad = 0.12 + Math.random() * 0.60;
+          bub.position.set(Math.cos(angle) * rad, 0.82 + Math.random() * 0.78, Math.sin(angle) * rad);
+          bub.userData = { speed: 0.25 + Math.random() * 0.45, baseX: bub.position.x, baseZ: bub.position.z, phase: Math.random() * 6.28 };
+          waterGroup.add(bub);
+          bubbles.push(bub);
+        }
+
+        // F. Tutup Stainless Ber-Kenop Hitam (y = 2.02 base)
+        const lidGroup = new THREE.Group();
+        lidGroup.position.y = 2.02;
+        root.add(lidGroup);
+
+        const lidPts = [
+          new THREE.Vector2(0.0, 0.16),
+          new THREE.Vector2(0.32, 0.145),
+          new THREE.Vector2(0.66, 0.10),
+          new THREE.Vector2(0.89, 0.03),
+          new THREE.Vector2(0.955, 0.015),
+          new THREE.Vector2(0.96, -0.02),
+          new THREE.Vector2(0.91, -0.025),
+          new THREE.Vector2(0.87, 0.01)
+        ];
+        const lidDome = new THREE.Mesh(new THREE.LatheGeometry(lidPts, 48), lidMat);
+        lidDome.castShadow = true;
+        lidGroup.add(lidDome);
+
+        // Steam pinhole vent (Photos 1, 2, 3)
+        const ventHole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.026, 0.026, 0.02, 14),
+          blackMatteMat
+        );
+        ventHole.position.set(-0.36, 0.125, 0.24);
+        lidGroup.add(ventHole);
+
+        // Kenop hitam flared frustum (Photos 1, 3, 5)
+        const knobNeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.185, 0.125, 0.20, 32),
+          blackPlasticMat
+        );
+        knobNeck.position.y = 0.24;
+        knobNeck.castShadow = true;
+        lidGroup.add(knobNeck);
+
+        const knobTop = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.165, 0.185, 0.035, 32),
+          blackMatteMat
+        );
+        knobTop.position.y = 0.35;
+        lidGroup.add(knobTop);
+
+        // G. Probe Sensor Suhu DS18B20 (Masuk lewat celah tutup -> tercelup di air)
+        const probeGroup = new THREE.Group();
+        root.add(probeGroup);
+
+        const probeShaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.034, 0.034, 0.42, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.94, roughness: 0.16 })
+        );
+        probeShaft.position.set(0.32, 1.24, -0.18);
+        probeGroup.add(probeShaft);
+
+        const probeCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.044, 0.040, 0.22, 16),
+          blackMatteMat
+        );
+        probeCap.position.set(0.32, 1.54, -0.18);
+        probeGroup.add(probeCap);
+
+        const probeCableCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.32, 1.64, -0.18),
+          new THREE.Vector3(0.34, 2.02, -0.18),
+          new THREE.Vector3(0.76, 2.08, -0.16),
+          new THREE.Vector3(1.10, 1.85, -0.18),
+          new THREE.Vector3(1.38, 1.15, -0.22)
+        ]);
+        const probeCable = new THREE.Mesh(
+          new THREE.TubeGeometry(probeCableCurve, 28, 0.024, 10, false),
+          blackMatteMat
+        );
+        probeGroup.add(probeCable);
+
+        return {
+          root,
+          baseGroup,
+          lidGroup,
+          probeGroup,
+          probeShaft,
+          heatingPlateGroup,
+          handleGroup,
+          socketGroup,
+          frontLeftGroup,
+          frontRightGroup,
+          bubbles,
+          materials: {
+            backWall: stainlessMat,
+            frontLeft: stainlessFrontLeftMat,
+            frontRight: stainlessFrontRightMat,
+            lid: lidMat,
+            heaterCoil: heaterCoilMat,
+            pilotLamp: pilotLampMat,
+            water: waterMat
+          }
+        };
+      };
+
+      /* --------------------------------------------------------------------
+         4. SCENE BUILDER: SLIDE 4 (MEKANISME 220V AC, RELAI & TOKOTATA)
+         -------------------------------------------------------------------- */
+      function buildSlide4Scene(scene, envTex, metalTex, callouts) {
+        scene.environment = envTex;
+
+        // Workbench Surface & Grid
+        const deskMat = new THREE.MeshStandardMaterial({
+          color: 0x151029,
+          roughness: 0.85,
+          metalness: 0.1
+        });
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.18, 6.2), deskMat);
+        desk.position.set(0.2, -0.09, 0);
+        desk.receiveShadow = true;
+        scene.add(desk);
+
+        const grid = new THREE.GridHelper(10.2, 22, 0x06b6d4, 0x3b2c68);
+        grid.position.set(0.2, 0.004, 0);
+        const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+        gridMats.forEach((m) => {
+          m.transparent = true;
+          m.opacity = 0.28;
+        });
+        scene.add(grid);
+
+        // Lighting
+        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b4b, 0.72);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+        keyLight.position.set(4.5, 7.5, 5.2);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(1024, 1024);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+        rimLight.position.set(-5.0, 4.0, -4.0);
+        scene.add(rimLight);
+
+        // 1. Teko Tokotata (Left side of workbench)
+        const kettle = Techo3D.buildTokotataKettle(metalTex);
+        kettle.root.position.set(-1.55, 0, 0.20);
+        kettle.root.rotation.y = -0.22;
+        scene.add(kettle.root);
+
+        // 2. Project Box Relai & Stop Kontak Pintar 220V AC (Right side)
+        const relayStation = new THREE.Group();
+        relayStation.position.set(1.55, 0, 0.20);
+        scene.add(relayStation);
+
+        const boxWallMat = new THREE.MeshStandardMaterial({
+          color: 0x1e2230,
+          roughness: 0.55,
+          metalness: 0.18
+        });
+        const boxLidMat = new THREE.MeshStandardMaterial({
+          color: 0x282d3f,
+          roughness: 0.45,
+          metalness: 0.22
+        });
+
+        // Open-top project box walls + floor
+        const boxFloor = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.08, 1.50), boxWallMat);
+        boxFloor.position.y = 0.04;
+        boxFloor.receiveShadow = true;
+        relayStation.add(boxFloor);
+
+        const wallThickness = 0.07;
+        const wallH = 0.68;
+        const wallFront = new THREE.Mesh(new THREE.BoxGeometry(1.95, wallH, wallThickness), boxWallMat);
+        wallFront.position.set(0, 0.08 + wallH / 2, 0.715);
+        relayStation.add(wallFront);
+
+        const wallBack = new THREE.Mesh(new THREE.BoxGeometry(1.95, wallH, wallThickness), boxWallMat);
+        wallBack.position.set(0, 0.08 + wallH / 2, -0.715);
+        relayStation.add(wallBack);
+
+        const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallH, 1.36), boxWallMat);
+        wallLeft.position.set(-0.94, 0.08 + wallH / 2, 0);
+        relayStation.add(wallLeft);
+
+        const wallRight = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallH, 1.36), boxWallMat);
+        wallRight.position.set(0.94, 0.08 + wallH / 2, 0);
+        relayStation.add(wallRight);
+
+        // Project Box Lid (rises in Exploded, translucent in X-Ray)
+        const relayBoxLid = new THREE.Group();
+        relayBoxLid.position.set(0, 0.78, 0);
+        relayStation.add(relayBoxLid);
+
+        const lidPlate = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.08, 1.54), boxLidMat);
+        lidPlate.castShadow = true;
+        relayBoxLid.add(lidPlate);
+
+        // Warning high-voltage label badge on box lid
+        const hvBadge = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.02, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+        );
+        hvBadge.position.set(0.35, 0.045, 0.25);
+        relayBoxLid.add(hvBadge);
+
+        // Stop Kontak Output 220V AC mounted on left face of project box
+        const outletGroup = new THREE.Group();
+        outletGroup.position.set(-1.04, 0.40, 0.16);
+        relayStation.add(outletGroup);
+
+        const outletFace = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.50, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
+        );
+        outletFace.castShadow = true;
+        outletGroup.add(outletFace);
+
+        const outletWell = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.19, 0.19, 0.08, 24),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 })
+        );
+        outletWell.rotation.z = Math.PI / 2;
+        outletWell.position.x = -0.07;
+        outletGroup.add(outletWell);
+
+        // Kettle Plug inserted into smart outlet
+        const kettleOutletPlug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.15, 0.22, 20),
+          new THREE.MeshStandardMaterial({ color: 0x181a22, roughness: 0.5 })
+        );
+        kettleOutletPlug.rotation.z = Math.PI / 2;
+        kettleOutletPlug.position.x = -0.22;
+        outletGroup.add(kettleOutletPlug);
+
+        // Modul Relai 1-Channel (inside box)
+        const relayModule = new THREE.Group();
+        relayModule.position.set(0.15, 0.12, 0.02);
+        relayStation.add(relayModule);
+
+        const relayPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(1.12, 0.06, 0.74),
+          new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.55 })
+        );
+        relayModule.add(relayPcb);
+
+        // Green 3-Pin Screw Terminal Block (NO, COM, NC)
+        const termBlock = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.24, 0.62),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 })
+        );
+        termBlock.position.set(-0.40, 0.15, 0);
+        relayModule.add(termBlock);
+
+        // 3 brass terminal screws (NO, COM, NC)
+        [-0.20, 0, 0.20].forEach((tz) => {
+          const screw = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.05, 0.04, 14),
+            new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.25 })
+          );
+          screw.position.set(-0.40, 0.28, tz);
+          relayModule.add(screw);
+        });
+
+        // Internal Relay Copper Coil + Iron Core + Moving Brass Contact Blade (visible in X-Ray & Exploded!)
+        const internalParts = new THREE.Group();
+        internalParts.position.set(0.08, 0.05, 0);
+        relayModule.add(internalParts);
+
+        const copperCoil = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.24, 20),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.28 })
+        );
+        copperCoil.rotation.z = Math.PI / 2;
+        copperCoil.position.set(-0.04, 0.17, 0.12);
+        internalParts.add(copperCoil);
+
+        const ironYoke = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.22, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25 })
+        );
+        ironYoke.position.set(0.04, 0.18, -0.08);
+        internalParts.add(ironYoke);
+
+        // Moving Brass Switch Arm bridging COM <-> NO
+        const brassBlade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.03, 0.06),
+          new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xf59e0b,
+            emissiveIntensity: 0.85,
+            metalness: 0.9,
+            roughness: 0.18
+          })
+        );
+        brassBlade.position.set(-0.10, 0.28, -0.10);
+        internalParts.add(brassBlade);
+
+        // Iconic Blue Relay Plastic Casing (lifts up in Exploded, translucent in X-Ray!)
+        const relayBlueCapMat = new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          roughness: 0.35,
+          metalness: 0.1
+        });
+        const relayBlueCap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.38, 0.48),
+          relayBlueCapMat
+        );
+        relayBlueCap.position.set(0.08, 0.22, 0);
+        relayModule.add(relayBlueCap);
+
+        // Relay control LED (GPIO 23 active)
+        const relayLed = new THREE.Mesh(
+          new THREE.SphereGeometry(0.036, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 })
+        );
+        relayLed.position.set(0.45, 0.08, 0.20);
+        relayModule.add(relayLed);
+
+        // 3. Steker PLN 220V Source Block (Back-Right)
+        const wallOutletBlock = new THREE.Group();
+        wallOutletBlock.position.set(2.95, 0.25, -1.25);
+        scene.add(wallOutletBlock);
+
+        const plnBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.85, 0.50, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+        );
+        plnBox.castShadow = true;
+        wallOutletBlock.add(plnBox);
+
+        const plnPlug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.16, 0.28, 20),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 })
+        );
+        plnPlug.rotation.x = Math.PI / 2;
+        plnPlug.position.set(0, 0, 0.26);
+        wallOutletBlock.add(plnPlug);
+
+        // 4. AC Power Cables (PLN -> COM -> NO -> Smart Outlet -> Kettle Base -> Heating Plate)
+        const blackCableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+        const liveWireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+        const neutralWireMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45 });
+
+        // External cable from PLN plug into relay box
+        const plnToBoxCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.95, 0.25, -0.86),
+          new THREE.Vector3(2.82, 0.14, -0.35),
+          new THREE.Vector3(2.55, 0.22, 0.10),
+          new THREE.Vector3(2.42, 0.28, 0.22)
+        ]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(plnToBoxCurve, 28, 0.042, 10, false), blackCableMat));
+
+        // Internal Live (Fasa) wire to COM & from NO to Outlet
+        const comWireCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.42, 0.28, 0.22),
+          new THREE.Vector3(1.85, 0.22, 0.22),
+          new THREE.Vector3(1.30, 0.28, 0.22)
+        ]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(comWireCurve, 18, 0.022, 8, false), liveWireMat));
+
+        const noWireCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(1.30, 0.28, 0.02),
+          new THREE.Vector3(0.88, 0.30, 0.10),
+          new THREE.Vector3(0.55, 0.38, 0.36)
+        ]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(noWireCurve, 18, 0.022, 8, false), liveWireMat));
+
+        const neutralWireCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.42, 0.25, 0.28),
+          new THREE.Vector3(1.55, 0.14, 0.56),
+          new THREE.Vector3(0.55, 0.34, 0.42)
+        ]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(neutralWireCurve, 18, 0.022, 8, false), neutralWireMat));
+
+        // External AC cable from Smart Outlet to Kettle Base AC Socket
+        kettle.root.updateMatrixWorld(true);
+        const kettleSocketWorld = new THREE.Vector3(0.44, -0.02, 0).applyMatrix4(kettle.socketGroup.matrixWorld);
+
+        const outletToKettleCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.25, 0.40, 0.36),
+          new THREE.Vector3(0.05, 0.16, 0.48),
+          new THREE.Vector3(-0.20, 0.16, 0.48),
+          kettleSocketWorld
+        ]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(outletToKettleCurve, 28, 0.044, 10, false), blackCableMat));
+
+        // 5. Golden-Yellow AC Energy Pulses (Steker PLN -> Relai COM-NO -> Outlet -> Kettle Heating Plate)
+        const acFlowPath = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.95, 0.25, -0.86),
+          new THREE.Vector3(2.82, 0.14, -0.35),
+          new THREE.Vector3(2.42, 0.28, 0.22),
+          new THREE.Vector3(1.62, 0.32, 0.18),
+          new THREE.Vector3(1.30, 0.28, 0.22), // COM
+          new THREE.Vector3(1.30, 0.28, 0.02), // NO
+          new THREE.Vector3(0.55, 0.38, 0.36), // Output Outlet
+          new THREE.Vector3(0.05, 0.16, 0.48),
+          kettleSocketWorld,
+          new THREE.Vector3(-1.55, 0.45, 0.20),
+          new THREE.Vector3(-1.55, 0.76, 0.20)  // Pelat Pemanas Dasar
+        ]);
+
+        const acPulses = [];
+        const pulseGeo = new THREE.SphereGeometry(0.052, 12, 12);
+        const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        for (let i = 0; i < 18; i++) {
+          const p = new THREE.Mesh(pulseGeo, pulseMat);
+          scene.add(p);
+          acPulses.push({ mesh: p, offset: i / 18 });
+        }
+
+        // 6. 5 Callout Leader Lines (Slide 4)
+        callouts.addCallout({
+          id: 'tokotata',
+          text: 'Teko Tokotata (200W)',
+          anchorObj: kettle.handleGroup,
+          localOffset: new THREE.Vector3(0.45, 1.05, 0),
+          screenOffset: [-155, -28],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 'probe',
+          text: 'Probe DS18B20 (GPIO 4)',
+          anchorObj: kettle.probeShaft,
+          localOffset: new THREE.Vector3(0, 0.12, 0),
+          screenOffset: [115, -78],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 'heater',
+          text: 'Pelat Pemanas Dasar',
+          anchorObj: kettle.heatingPlateGroup,
+          localOffset: new THREE.Vector3(-0.35, 0.05, 0.35),
+          screenOffset: [-130, 35],
+          variant: 'amber'
+        });
+        callouts.addCallout({
+          id: 'relay',
+          text: 'Terminal Relai COM–NO (GPIO 23)',
+          anchorObj: termBlock,
+          localOffset: new THREE.Vector3(0, 0.15, 0),
+          screenOffset: [78, -92],
+          variant: 'purple'
+        });
+        callouts.addCallout({
+          id: 'outlet',
+          text: 'Stop Kontak AC 220V',
+          anchorObj: outletGroup,
+          localOffset: new THREE.Vector3(-0.1, 0.22, 0.1),
+          screenOffset: [10, 82],
+          variant: ''
+        });
+
+        // Animation State
+        let xrayCur = 0;
+        let explodeCur = 0;
+
+        function update(dt, elapsed, targetMode) {
+          const targetXray = targetMode === 'xray' ? 1 : 0;
+          const targetExplode = targetMode === 'exploded' ? 1 : 0;
+
+          xrayCur = lerpVal(xrayCur, targetXray, 6.5, dt);
+          explodeCur = lerpVal(explodeCur, targetExplode, 5.5, dt);
+
+          // Kettle lid & probe lift in Exploded
+          kettle.lidGroup.position.y = 2.02 + explodeCur * 0.92;
+          kettle.probeGroup.position.y = explodeCur * 0.60;
+
+          // Kettle front-quarter cross-section cutaway in Exploded
+          kettle.frontLeftGroup.position.set(-explodeCur * 0.45, 0, explodeCur * 0.22);
+          kettle.frontRightGroup.position.set(explodeCur * 0.45, 0, explodeCur * 0.22);
+
+          // Opacities for Utuh / X-Ray / Exploded
+          const backWallOpacity = 1 - xrayCur * 0.76;
+          const frontWallOpacity = Math.max(0.14, 1 - xrayCur * 0.76 - explodeCur * 0.84);
+          const lidOpacity = 1 - xrayCur * 0.66;
+
+          setMaterialOpacity(kettle.materials.backWall, backWallOpacity);
+          setMaterialOpacity(kettle.materials.frontLeft, frontWallOpacity);
+          setMaterialOpacity(kettle.materials.frontRight, frontWallOpacity);
+          setMaterialOpacity(kettle.materials.lid, lidOpacity);
+
+          // Project Box Lid & Relay Blue Cap
+          relayBoxLid.position.y = 0.78 + explodeCur * 1.25;
+          relayBlueCap.position.y = 0.22 + explodeCur * 0.72;
+
+          const boxOpacity = 1 - xrayCur * 0.76;
+          setMaterialOpacity(boxWallMat, boxOpacity);
+          setMaterialOpacity(boxLidMat, 1 - xrayCur * 0.76 - explodeCur * 0.18);
+          setMaterialOpacity(relayBlueCapMat, 1 - xrayCur * 0.74);
+
+          // Heating coil & pilot pulse
+          const heatPulse = 1.1 + Math.sin(elapsed * 4.2) * 0.35;
+          kettle.materials.heaterCoil.emissiveIntensity = heatPulse;
+          kettle.materials.pilotLamp.emissiveIntensity = 1.4 + Math.sin(elapsed * 5.0) * 0.4;
+
+          // Water micro-bubbles rising
+          kettle.bubbles.forEach((b) => {
+            b.position.y += b.userData.speed * dt;
+            b.position.x = b.userData.baseX + Math.sin(elapsed * 2.5 + b.userData.phase) * 0.025;
+            if (b.position.y > 1.61) {
+              b.position.y = 0.78;
+            }
+          });
+
+          // AC golden energy pulses along curve
+          acPulses.forEach((p) => {
+            const t = (elapsed * 0.28 + p.offset) % 1;
+            acFlowPath.getPointAt(t, p.mesh.position);
+            const scale = 0.85 + Math.sin(elapsed * 9 + p.offset * 12) * 0.22;
+            p.mesh.scale.setScalar(scale);
+          });
+        }
+
+        function onThemeChange(theme) {
+          const isDark = theme === 'dark';
+          deskMat.color.setHex(isDark ? 0x151029 : 0xe2e8f0);
+          gridMats.forEach((m) => {
+            m.opacity = isDark ? 0.28 : 0.42;
+          });
+        }
+
+        return { update, onThemeChange, stateView: () => ({ xrayCur, explodeCur }) };
+      }
+
+      /* --------------------------------------------------------------------
+         5. SCENE BUILDER: SLIDE 5 (PROJECT BOX ESP32 + 3-LAYER MQTT)
+         -------------------------------------------------------------------- */
+      function buildSlide5Scene(scene, envTex, metalTex, callouts) {
+        scene.environment = envTex;
+
+        // Workbench floor
+        const floorMat = new THREE.MeshStandardMaterial({
+          color: 0x151029,
+          roughness: 0.85,
+          metalness: 0.1
+        });
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.16, 6.2), floorMat);
+        floor.position.y = -0.08;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(8.2, 18, 0x8b5cf6, 0x3b2c68);
+        grid.position.y = 0.004;
+        const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+        gridMats.forEach((m) => {
+          m.transparent = true;
+          m.opacity = 0.28;
+        });
+        scene.add(grid);
+
+        // Lights
+        scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e1b4b, 0.78));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        keyLight.position.set(4.2, 8.0, 5.5);
+        keyLight.castShadow = true;
+        scene.add(keyLight);
+
+        const cyanLight = new THREE.PointLight(0x06b6d4, 1.15, 10);
+        cyanLight.position.set(-2.5, 3.6, 2.5);
+        scene.add(cyanLight);
+
+        const purpleLight = new THREE.PointLight(0x8b5cf6, 1.15, 10);
+        purpleLight.position.set(2.5, 4.4, 2.0);
+        scene.add(purpleLight);
+
+        // ==================================================================
+        // LAYER BAWAH: Project Box & 5 Hardware Modules
+        // ==================================================================
+        const hardwareLayer = new THREE.Group();
+        scene.add(hardwareLayer);
+
+        const boxWallMat = new THREE.MeshStandardMaterial({
+          color: 0x161925,
+          roughness: 0.56,
+          metalness: 0.2
+        });
+        const boxLidMat = new THREE.MeshStandardMaterial({
+          color: 0x22273a,
+          roughness: 0.45,
+          metalness: 0.25
+        });
+
+        // Box Base + Walls (3.6 x 0.72 x 2.35)
+        const boxBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 2.35), boxWallMat);
+        boxBase.position.y = 0.04;
+        hardwareLayer.add(boxBase);
+
+        const bFront = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.66, 0.07), boxWallMat);
+        bFront.position.set(0, 0.41, 1.14);
+        hardwareLayer.add(bFront);
+
+        const bBack = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.66, 0.07), boxWallMat);
+        bBack.position.set(0, 0.41, -1.14);
+        hardwareLayer.add(bBack);
+
+        const bLeft = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 2.21), boxWallMat);
+        bLeft.position.set(-1.765, 0.41, 0);
+        hardwareLayer.add(bLeft);
+
+        const bRight = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.66, 2.21), boxWallMat);
+        bRight.position.set(1.765, 0.41, 0);
+        hardwareLayer.add(bRight);
+
+        // Project Box Lid with real LCD viewing window cutout
+        const boxLidGroup = new THREE.Group();
+        boxLidGroup.position.set(0, 0.76, 0);
+        hardwareLayer.add(boxLidGroup);
+
+        // Lid constructed around LCD window (window bounds: x in [0.02, 1.28], z in [0.15, 0.75])
+        const lidLeft = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.07, 2.39), boxLidMat);
+        lidLeft.position.set(-0.90, 0, 0);
+        boxLidGroup.add(lidLeft);
+
+        const lidRight = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.07, 2.39), boxLidMat);
+        lidRight.position.set(1.55, 0, 0);
+        boxLidGroup.add(lidRight);
+
+        const lidBackStrip = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.07, 1.35), boxLidMat);
+        lidBackStrip.position.set(0.65, 0, -0.52);
+        boxLidGroup.add(lidBackStrip);
+
+        const lidFrontStrip = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.07, 0.44), boxLidMat);
+        lidFrontStrip.position.set(0.65, 0, 0.975);
+        boxLidGroup.add(lidFrontStrip);
+
+        // Clear acrylic bezel rim around LCD window
+        const lidWindowFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.30, 0.025, 0.64),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.25, roughness: 0.15 })
+        );
+        lidWindowFrame.position.set(0.65, 0.025, 0.45);
+        boxLidGroup.add(lidWindowFrame);
+
+        // Module 1: ESP32 DevKit V1
+        const esp32Group = new THREE.Group();
+        esp32Group.position.set(-0.92, 0.16, 0.25);
+        hardwareLayer.add(esp32Group);
+
+        const espPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(1.18, 0.05, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 })
+        );
+        esp32Group.add(espPcb);
+
+        // Silver RF Wi-Fi Shield (ESP-WROOM-32)
+        const rfCan = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.09, 0.48),
+          new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.20, roughnessMap: metalTex })
+        );
+        rfCan.position.set(-0.22, 0.07, 0);
+        esp32Group.add(rfCan);
+
+        // Gold pin header strips
+        const goldPinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.25 });
+        [-0.27, 0.27].forEach((pz) => {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.06), goldPinMat);
+          strip.position.set(0.02, 0.05, pz);
+          esp32Group.add(strip);
+        });
+
+        // Micro USB + Blue WiFi LED
+        const usbPort = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 0.08, 0.20),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 })
+        );
+        usbPort.position.set(0.55, 0.06, 0);
+        esp32Group.add(usbPort);
+
+        const espLed = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 1.8 })
+        );
+        espLed.position.set(0.32, 0.05, 0.14);
+        esp32Group.add(espLed);
+
+        // Module 2: LCD 16x2 I2C (with live CanvasTexture)
+        const lcdGroup = new THREE.Group();
+        lcdGroup.position.set(0.65, 0.56, 0.45);
+        hardwareLayer.add(lcdGroup);
+
+        const lcdPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(1.42, 0.06, 0.72),
+          new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 })
+        );
+        lcdGroup.add(lcdPcb);
+
+        const lcdBezel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.26, 0.12, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        );
+        lcdBezel.position.y = 0.08;
+        lcdGroup.add(lcdBezel);
+
+        const lcdCanvas = document.createElement('canvas');
+        lcdCanvas.width = 512;
+        lcdCanvas.height = 192;
+        const lcdCtx = lcdCanvas.getContext('2d');
+        const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+
+        function drawLcdScreen(isReady) {
+          lcdCtx.fillStyle = '#1d4ed8';
+          lcdCtx.fillRect(0, 0, 512, 192);
+          lcdCtx.strokeStyle = '#60a5fa';
+          lcdCtx.lineWidth = 4;
+          lcdCtx.strokeRect(8, 8, 496, 176);
+
+          lcdCtx.fillStyle = '#e0f2fe';
+          lcdCtx.font = 'bold 38px "JetBrains Mono", monospace';
+          lcdCtx.fillText(isReady ? 'Suhu: 90.0 C' : 'Suhu: 28.5 C', 26, 76);
+
+          lcdCtx.fillStyle = isReady ? '#86efac' : '#fde047';
+          lcdCtx.font = 'bold 34px "JetBrains Mono", monospace';
+          lcdCtx.fillText(isReady ? 'T:90 READY!' : 'T:90 HEATING', 26, 142);
+          lcdTex.needsUpdate = true;
+        }
+        drawLcdScreen(false);
+
+        const lcdScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.16, 0.46),
+          new THREE.MeshBasicMaterial({ map: lcdTex })
+        );
+        lcdScreen.rotation.x = -Math.PI / 2;
+        lcdScreen.position.y = 0.145;
+        lcdGroup.add(lcdScreen);
+
+        // Module 3: Relay 1-Ch (GPIO 23)
+        const relayGroup = new THREE.Group();
+        relayGroup.position.set(0.85, 0.16, -0.58);
+        hardwareLayer.add(relayGroup);
+
+        const rPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.05, 0.58),
+          new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.5 })
+        );
+        relayGroup.add(rPcb);
+
+        const rCube = new THREE.Mesh(
+          new THREE.BoxGeometry(0.46, 0.34, 0.38),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+        );
+        rCube.position.set(-0.08, 0.19, 0);
+        relayGroup.add(rCube);
+
+        const rTerm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.20, 0.22, 0.44),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 })
+        );
+        rTerm.position.set(-0.36, 0.13, 0);
+        relayGroup.add(rTerm);
+
+        // Module 4: LED Merah & Hijau (GPIO 14 & GPIO 27)
+        const ledGroup = new THREE.Group();
+        ledGroup.position.set(-0.98, 0.18, -0.68);
+        hardwareLayer.add(ledGroup);
+
+        const ledBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.05, 0.38),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        );
+        ledGroup.add(ledBoard);
+
+        const redLedBulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 })
+        );
+        redLedBulb.position.set(-0.14, 0.12, 0);
+        ledGroup.add(redLedBulb);
+
+        const greenLedBulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 })
+        );
+        greenLedBulb.position.set(0.14, 0.12, 0);
+        ledGroup.add(greenLedBulb);
+
+        // Module 5: Active Buzzer (GPIO 12)
+        const buzzerGroup = new THREE.Group();
+        buzzerGroup.position.set(-0.12, 0.18, -0.66);
+        hardwareLayer.add(buzzerGroup);
+
+        const buzzerBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.20, 0.20, 0.22, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+        );
+        buzzerBody.position.y = 0.11;
+        buzzerGroup.add(buzzerBody);
+
+        const buzzerHole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.02, 16),
+          new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+        );
+        buzzerHole.position.y = 0.225;
+        buzzerGroup.add(buzzerHole);
+
+        // Colorful GPIO Jumper Wires inside Project Box
+        const jumperSpecs = [
+          { pts: [[-0.65, 0.20, 0.50], [-0.20, 0.26, 0.62], [0.15, 0.24, 0.55]], color: 0x06b6d4 }, // I2C SDA GPIO 21
+          { pts: [[-0.55, 0.20, 0.45], [-0.15, 0.24, 0.54], [0.22, 0.24, 0.42]], color: 0xfacc15 }, // I2C SCL GPIO 22
+          { pts: [[-0.48, 0.20, 0.00], [0.15, 0.22, -0.25], [0.65, 0.20, -0.45]], color: 0xf97316 }, // Relay GPIO 23
+          { pts: [[-0.80, 0.20, -0.02], [-0.45, 0.22, -0.35], [-0.12, 0.20, -0.52]], color: 0xa855f7 }, // Buzzer GPIO 12
+          { pts: [[-1.08, 0.20, -0.02], [-1.05, 0.24, -0.35], [-0.98, 0.20, -0.55]], color: 0xef4444 }, // LEDs GPIO 14/27
+          { pts: [[-1.30, 0.20, 0.25], [-1.62, 0.28, 0.25], [-2.05, 0.22, 0.25]], color: 0x3b82f6 }   // Probe GPIO 4
+        ];
+        jumperSpecs.forEach((w) => {
+          const curve = new THREE.CatmullRomCurve3(w.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+          const mesh = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 18, 0.022, 8, false),
+            new THREE.MeshStandardMaterial({ color: w.color, roughness: 0.4 })
+          );
+          hardwareLayer.add(mesh);
+        });
+
+        // ==================================================================
+        // LAYER TENGAH: Node Broker MQTT (Cloud Hexagonal Cube)
+        // ==================================================================
+        const brokerLayer = new THREE.Group();
+        brokerLayer.position.set(0, 2.95, 0);
+        scene.add(brokerLayer);
+
+        const hexCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.68, 0.68, 0.58, 6),
+          new THREE.MeshStandardMaterial({
+            color: 0x0ea5e9,
+            emissive: 0x06b6d4,
+            emissiveIntensity: 0.75,
+            metalness: 0.45,
+            roughness: 0.22,
+            transparent: true,
+            opacity: 0.86
+          })
+        );
+        brokerLayer.add(hexCore);
+
+        const hexWire = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.84, 0),
+          new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.72 })
+        );
+        brokerLayer.add(hexWire);
+
+        const orbitRing1 = new THREE.Mesh(
+          new THREE.TorusGeometry(1.06, 0.026, 10, 48),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+        );
+        orbitRing1.rotation.x = Math.PI * 0.36;
+        brokerLayer.add(orbitRing1);
+
+        const orbitRing2 = new THREE.Mesh(
+          new THREE.TorusGeometry(1.18, 0.022, 10, 48),
+          new THREE.MeshBasicMaterial({ color: 0xc084fc })
+        );
+        orbitRing2.rotation.y = Math.PI * 0.38;
+        orbitRing2.rotation.x = -Math.PI * 0.22;
+        brokerLayer.add(orbitRing2);
+
+        // ==================================================================
+        // LAYER ATAS: Miniatur Web Dashboard (3D Monitor Panel)
+        // ==================================================================
+        const dashboardLayer = new THREE.Group();
+        dashboardLayer.position.set(0, 4.78, -0.20);
+        dashboardLayer.rotation.x = 0.14;
+        scene.add(dashboardLayer);
+
+        const monitorBezel = new THREE.Mesh(
+          new THREE.BoxGeometry(3.05, 1.72, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.3 })
+        );
+        monitorBezel.castShadow = true;
+        dashboardLayer.add(monitorBezel);
+
+        const dashCanvas = document.createElement('canvas');
+        dashCanvas.width = 640;
+        dashCanvas.height = 360;
+        const dashCtx = dashCanvas.getContext('2d');
+        const dashTex = new THREE.CanvasTexture(dashCanvas);
+
+        function drawDashboardScreen(phase) {
+          dashCtx.fillStyle = '#0f172a';
+          dashCtx.fillRect(0, 0, 640, 360);
+
+          // Top bar
+          dashCtx.fillStyle = '#1e1b4b';
+          dashCtx.fillRect(0, 0, 640, 54);
+          dashCtx.fillStyle = '#38bdf8';
+          dashCtx.font = 'bold 22px Inter, sans-serif';
+          dashCtx.fillText('TECHO SMART • WEB DASHBOARD', 24, 34);
+
+          dashCtx.fillStyle = '#10b981';
+          dashCtx.font = 'bold 16px monospace';
+          dashCtx.fillText('MQTT WSS: LIVE', 478, 33);
+
+          // Chart panel
+          dashCtx.fillStyle = '#162038';
+          dashCtx.fillRect(24, 72, 390, 190);
+          dashCtx.strokeStyle = '#334155';
+          dashCtx.strokeRect(24, 72, 390, 190);
+
+          // Animated curve
+          dashCtx.beginPath();
+          dashCtx.strokeStyle = '#06b6d4';
+          dashCtx.lineWidth = 4;
+          for (let i = 0; i <= 18; i++) {
+            const px = 38 + (i / 18) * 362;
+            const py = 228 - (i / 18) * 110 + Math.sin(phase + i * 0.55) * 8;
+            if (i === 0) dashCtx.moveTo(px, py);
+            else dashCtx.lineTo(px, py);
+          }
+          dashCtx.stroke();
+
+          dashCtx.fillStyle = '#e2e8f0';
+          dashCtx.font = 'bold 18px monospace';
+          dashCtx.fillText('TELEMETRI SUHU REAL-TIME', 38, 100);
+
+          // Right panel preset buttons
+          const presets = [
+            { label: 'Susu 70°C', color: '#0891b2' },
+            { label: 'Teh 80°C', color: '#0d9488' },
+            { label: 'Kopi 90°C', color: '#7c3aed' },
+            { label: 'Didih 100°C', color: '#dc2626' }
+          ];
+          presets.forEach((p, idx) => {
+            const y = 72 + idx * 50;
+            dashCtx.fillStyle = p.color;
+            dashCtx.fillRect(434, y, 182, 38);
+            dashCtx.fillStyle = '#ffffff';
+            dashCtx.font = 'bold 17px Inter, sans-serif';
+            dashCtx.fillText(p.label, 452, y + 25);
+          });
+
+          // Bottom status strip
+          dashCtx.fillStyle = '#1e293b';
+          dashCtx.fillRect(24, 282, 592, 54);
+          dashCtx.fillStyle = '#a78bfa';
+          dashCtx.font = 'bold 18px monospace';
+          dashCtx.fillText('Topic: techosmart/kelompok5/telemetri/suhu  |  Auto Cut-Off ON', 40, 315);
+
+          dashTex.needsUpdate = true;
+        }
+        drawDashboardScreen(0);
+
+        const dashScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.86, 1.54),
+          new THREE.MeshBasicMaterial({ map: dashTex })
+        );
+        dashScreen.position.z = 0.065;
+        dashboardLayer.add(dashScreen);
+
+        // ==================================================================
+        // BI-DIRECTIONAL DATA STREAMS (CYAN UPWARD & PURPLE DOWNWARD)
+        // ==================================================================
+        const upStreamCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.75, 0.30, 0.25), // ESP32
+          new THREE.Vector3(-0.55, 1.55, 0.15),
+          new THREE.Vector3(-0.28, 2.90, 0.05), // Broker
+          new THREE.Vector3(-0.45, 3.85, -0.08),
+          new THREE.Vector3(-0.65, 4.65, -0.15) // Dashboard
+        ]);
+        const downStreamCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.65, 4.65, -0.15), // Dashboard
+          new THREE.Vector3(0.45, 3.85, -0.05),
+          new THREE.Vector3(0.28, 2.90, 0.05),  // Broker
+          new THREE.Vector3(0.15, 1.55, 0.15),
+          new THREE.Vector3(-0.35, 0.30, 0.25)  // ESP32
+        ]);
+
+        scene.add(new THREE.Mesh(
+          new THREE.TubeGeometry(upStreamCurve, 36, 0.018, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.42 })
+        ));
+        scene.add(new THREE.Mesh(
+          new THREE.TubeGeometry(downStreamCurve, 36, 0.018, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.42 })
+        ));
+
+        const upPackets = [];
+        const downPackets = [];
+        const pktGeo = new THREE.SphereGeometry(0.068, 12, 12);
+        const cyanPktMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+        const purplePktMat = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+
+        for (let i = 0; i < 7; i++) {
+          const up = new THREE.Mesh(pktGeo, cyanPktMat);
+          scene.add(up);
+          upPackets.push({ mesh: up, offset: i / 7 });
+
+          const dn = new THREE.Mesh(pktGeo, purplePktMat);
+          scene.add(dn);
+          downPackets.push({ mesh: dn, offset: i / 7 });
+        }
+
+        // ==================================================================
+        // CALLOUT LEADER LINES (Layer Architecture in Utuh/X-Ray, GPIO Pins in Exploded!)
+        // ==================================================================
+        const isNotExploded = (m) => m.explodeCur < 0.35;
+        const isExploded = (m) => m.explodeCur >= 0.35;
+
+        // Layer callouts (Utuh & X-Ray)
+        callouts.addCallout({
+          id: 'layer-broker',
+          text: 'HiveMQ MQTT Broker (WSS)',
+          anchorObj: brokerLayer,
+          localOffset: new THREE.Vector3(0.70, 0.15, 0),
+          screenOffset: [125, -24],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 'layer-dash',
+          text: 'Web Dashboard (70°C–100°C)',
+          anchorObj: dashboardLayer,
+          localOffset: new THREE.Vector3(-1.35, 0.45, 0.1),
+          screenOffset: [-110, -45],
+          variant: 'purple',
+          visibleFn: isNotExploded
+        });
+        callouts.addCallout({
+          id: 'layer-edge',
+          text: 'Project Box Hardware (ESP32)',
+          anchorObj: hardwareLayer,
+          localOffset: new THREE.Vector3(-1.45, 0.55, 0.55),
+          screenOffset: [-105, 58],
+          variant: '',
+          visibleFn: isNotExploded
+        });
+
+        // Exploded Module GPIO Callouts (Pretel / Exploded)
+        callouts.addCallout({
+          id: 'pin-esp32',
+          text: 'ESP32 DevKit V1 • GPIO 4',
+          anchorObj: esp32Group,
+          localOffset: new THREE.Vector3(-0.35, 0.12, 0.2),
+          screenOffset: [-135, 36],
+          variant: '',
+          visibleFn: isExploded
+        });
+        callouts.addCallout({
+          id: 'pin-buzzer',
+          text: 'Active Buzzer • GPIO 12',
+          anchorObj: buzzerGroup,
+          localOffset: new THREE.Vector3(0, 0.22, 0),
+          screenOffset: [-145, -30],
+          variant: 'purple',
+          visibleFn: isExploded
+        });
+        callouts.addCallout({
+          id: 'pin-leds',
+          text: 'LED Merah & Hijau • GPIO 14 & 27',
+          anchorObj: ledGroup,
+          localOffset: new THREE.Vector3(0, 0.18, 0),
+          screenOffset: [-145, -78],
+          variant: 'amber',
+          visibleFn: isExploded
+        });
+        callouts.addCallout({
+          id: 'pin-lcd',
+          text: 'LCD 16x2 I2C • GPIO 21 & 22',
+          anchorObj: lcdGroup,
+          localOffset: new THREE.Vector3(0.45, 0.16, 0.2),
+          screenOffset: [120, 44],
+          variant: '',
+          visibleFn: isExploded
+        });
+        callouts.addCallout({
+          id: 'pin-relay',
+          text: 'Relay 1-Ch • GPIO 23',
+          anchorObj: relayGroup,
+          localOffset: new THREE.Vector3(0.25, 0.25, 0),
+          screenOffset: [128, -36],
+          variant: 'purple',
+          visibleFn: isExploded
+        });
+
+        // Animation state
+        let xrayCur = 0;
+        let explodeCur = 0;
+        let lastLcdState = false;
+        let lastDashRedraw = 0;
+
+        function update(dt, elapsed, targetMode) {
+          const targetXray = targetMode === 'xray' ? 1 : 0;
+          const targetExplode = targetMode === 'exploded' ? 1 : 0;
+
+          xrayCur = lerpVal(xrayCur, targetXray, 6.5, dt);
+          explodeCur = lerpVal(explodeCur, targetExplode, 5.5, dt);
+
+          // Box lid & staggered vertical module separation
+          boxLidGroup.position.set(0, 0.76 + explodeCur * 1.25, -explodeCur * 0.90);
+          esp32Group.position.y = 0.16 + explodeCur * 0.45;
+          relayGroup.position.y = 0.16 + explodeCur * 0.85;
+          ledGroup.position.y = 0.18 + explodeCur * 1.15;
+          buzzerGroup.position.y = 0.18 + explodeCur * 1.12;
+          lcdGroup.position.y = 0.56 + explodeCur * 0.92;
+
+          const boxWallOpacity = 1 - xrayCur * 0.78;
+          const boxLidOpacity = 1 - xrayCur * 0.78 - explodeCur * 0.65;
+          setMaterialOpacity(boxWallMat, boxWallOpacity);
+          setMaterialOpacity(boxLidMat, Math.max(0.18, boxLidOpacity));
+
+          // Broker rotation & hover
+          hexCore.rotation.y = elapsed * 0.65;
+          hexWire.rotation.y = -elapsed * 0.45;
+          hexWire.rotation.x = Math.sin(elapsed * 0.7) * 0.2;
+          orbitRing1.rotation.z = elapsed * 0.9;
+          orbitRing2.rotation.z = -elapsed * 0.75;
+          brokerLayer.position.y = 2.95 + Math.sin(elapsed * 1.8) * 0.07;
+
+          // Dashboard subtle float
+          dashboardLayer.position.y = 4.78 + Math.cos(elapsed * 1.4) * 0.05;
+
+          // Periodic LCD 16x2 & Dashboard CanvasTexture redraw
+          const isReadyCycle = Math.floor(elapsed / 3.0) % 2 === 1;
+          if (isReadyCycle !== lastLcdState) {
+            lastLcdState = isReadyCycle;
+            drawLcdScreen(isReadyCycle);
+          }
+          if (elapsed - lastDashRedraw > 0.18) {
+            lastDashRedraw = elapsed;
+            drawDashboardScreen(elapsed * 2.2);
+          }
+
+          // Bi-directional MQTT light packets
+          upPackets.forEach((p) => {
+            const t = (elapsed * 0.36 + p.offset) % 1;
+            upStreamCurve.getPointAt(t, p.mesh.position);
+          });
+          downPackets.forEach((p) => {
+            const t = (elapsed * 0.32 + p.offset) % 1;
+            downStreamCurve.getPointAt(t, p.mesh.position);
+          });
+        }
+
+        function onThemeChange(theme) {
+          const isDark = theme === 'dark';
+          floorMat.color.setHex(isDark ? 0x151029 : 0xe2e8f0);
+          gridMats.forEach((m) => {
+            m.opacity = isDark ? 0.28 : 0.42;
+          });
+        }
+
+        return { update, onThemeChange, stateView: () => ({ xrayCur, explodeCur }) };
+      }
+
+      /* --------------------------------------------------------------------
+         6. STAGE CONTROLLER (LAZY INIT, ACTIVE-ONLY RENDER, RESIZE OBSERVER)
+         -------------------------------------------------------------------- */
+      const stages = {};
+
+      function createStageController(cfg) {
+        const slotEl = document.getElementById(`canvas-slide-${cfg.slideNum}`);
+        const mountEl = document.getElementById(`webgl-mount-${cfg.slideNum}`);
+        const layerEl = document.getElementById(`callout-layer-${cfg.slideNum}`);
+        const svgEl = document.getElementById(`callout-svg-${cfg.slideNum}`);
+        if (!slotEl || !mountEl) return null;
+
+        let renderer, scene, camera, controls, sceneLogic, callouts;
+        let initialized = false;
+        let isRunning = false;
+        let rafId = 0;
+        let prevTime = performance.now();
+        let elapsedTotal = 0;
+        let targetMode = slotEl.getAttribute('data-view-mode') || 'utuh';
+        let resettingCam = false;
+
+        const defaultPos = new THREE.Vector3(...cfg.defaultCamPos);
+        const defaultTarget = new THREE.Vector3(...cfg.defaultTarget);
+
+        function initOnce() {
+          if (initialized) return;
+          initialized = true;
+
+          const w = Math.max(mountEl.clientWidth, 320);
+          const h = Math.max(mountEl.clientHeight, 260);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+          renderer.outputEncoding = THREE.sRGBEncoding;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          mountEl.appendChild(renderer.domElement);
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
+          camera.position.copy(defaultPos);
+
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.075;
+          controls.minDistance = cfg.minDist || 2.8;
+          controls.maxDistance = cfg.maxDist || 15;
+          controls.maxPolarAngle = Math.PI * 0.60;
+          controls.target.copy(defaultTarget);
+          controls.update();
+
+          controls.addEventListener('start', () => {
+            resettingCam = false;
+          });
+
+          const envTex = createStudioEnvironment(renderer);
+          const metalTex = createBrushedMetalTexture();
+          callouts = createCalloutManager(layerEl, svgEl);
+          sceneLogic = cfg.builder(scene, envTex, metalTex, callouts);
+
+          const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+          sceneLogic.onThemeChange(currentTheme);
+        }
+
+        function resize() {
+          if (!initialized) return;
+          const w = mountEl.clientWidth;
+          const h = mountEl.clientHeight;
+          if (w <= 0 || h <= 0) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+
+        function tick(now) {
+          if (!isRunning) return;
+          rafId = requestAnimationFrame(tick);
+
+          const dt = Math.min(0.05, (now - prevTime) / 1000);
+          prevTime = now;
+          elapsedTotal += dt;
+
+          if (resettingCam) {
+            camera.position.lerp(defaultPos, Math.min(1, dt * 6));
+            controls.target.lerp(defaultTarget, Math.min(1, dt * 6));
+            if (camera.position.distanceTo(defaultPos) < 0.02 && controls.target.distanceTo(defaultTarget) < 0.02) {
+              camera.position.copy(defaultPos);
+              controls.target.copy(defaultTarget);
+              resettingCam = false;
+            }
+          }
+
+          controls.update();
+          sceneLogic.update(dt, elapsedTotal, targetMode);
+          renderer.render(scene, camera);
+
+          const w = mountEl.clientWidth;
+          const h = mountEl.clientHeight;
+          callouts.update(camera, w, h, sceneLogic.stateView());
+        }
+
+        function setActive(active) {
+          if (active) {
+            initOnce();
+            resize();
+            if (!isRunning) {
+              isRunning = true;
+              prevTime = performance.now();
+              rafId = requestAnimationFrame(tick);
+            }
+          } else {
+            isRunning = false;
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+          }
+        }
+
+        function setMode(mode) {
+          targetMode = mode;
+        }
+
+        function resetCamera() {
+          if (!initialized) return;
+          resettingCam = true;
+        }
+
+        function setTheme(theme) {
+          if (initialized && sceneLogic) {
+            sceneLogic.onThemeChange(theme);
+          }
+        }
+
+        // ResizeObserver keeps WebGL sharp across Split-View switches & window resize
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resize());
+          ro.observe(mountEl);
+        }
+
+        // HUD Buttons
+        const resetBtn = document.querySelector(`[data-reset-cam="${cfg.slideNum}"]`);
+        if (resetBtn) {
+          resetBtn.addEventListener('click', resetCamera);
+        }
+
+        const labelBtn = document.querySelector(`[data-toggle-labels="${cfg.slideNum}"]`);
+        if (labelBtn) {
+          labelBtn.addEventListener('click', () => {
+            const hidden = layerEl.classList.toggle('hidden-labels');
+            labelBtn.classList.toggle('active', !hidden);
+          });
+        }
+
+        return { setActive, setMode, resize, resetCamera, setTheme };
+      }
+
+      // Instantiate Stage 4 & Stage 5
+      stages[4] = createStageController({
+        slideNum: 4,
+        defaultCamPos: [0.35, 3.55, 7.10],
+        defaultTarget: [0.0, 1.25, 0.05],
+        minDist: 2.6,
+        maxDist: 13.5,
+        builder: buildSlide4Scene
+      });
+
+      stages[5] = createStageController({
+        slideNum: 5,
+        defaultCamPos: [5.85, 4.70, 8.65],
+        defaultTarget: [0.0, 2.40, 0.0],
+        minDist: 3.2,
+        maxDist: 16.5,
+        builder: buildSlide5Scene
+      });
+
+      function syncActiveSlide(slideNum) {
+        Object.keys(stages).forEach((key) => {
+          const num = Number(key);
+          if (stages[num]) {
+            stages[num].setActive(num === Number(slideNum));
+          }
+        });
+      }
+
+      // Wire Global Events from Stage 1
+      window.addEventListener('techo:slide-change', (e) => {
+        syncActiveSlide(e.detail && e.detail.slide);
+      });
+
+      window.addEventListener('techo:canvas-mode', (e) => {
+        if (!e.detail) return;
+        const st = stages[e.detail.slide];
+        if (st) st.setMode(e.detail.mode);
+      });
+
+      window.addEventListener('techo:layout-change', (e) => {
+        if (!e.detail) return;
+        const st = stages[e.detail.slide];
+        if (st) requestAnimationFrame(() => st.resize());
+      });
+
+      window.addEventListener('techo:theme-change', (e) => {
+        const theme = (e.detail && e.detail.theme) || 'dark';
+        Object.values(stages).forEach((st) => st && st.setTheme(theme));
+      });
+
+      window.addEventListener('resize', () => {
+        const activeSlideEl = document.querySelector('.slide.active');
+        const activeNum = activeSlideEl ? Number(activeSlideEl.dataset.slide) : 1;
+        if (stages[activeNum]) stages[activeNum].resize();
+      });
+
+      // Expose cleanly for Stage 3 reuse
+      Techo3D.stages = stages;
+      window.Techo3D = Techo3D;
+
+      // Sync on initial load
+      const activeSlideEl = document.querySelector('.slide.active');
+      syncActiveSlide(activeSlideEl ? Number(activeSlideEl.dataset.slide) : 1);
+    })();
+  </script>
+</body>
+</html>
