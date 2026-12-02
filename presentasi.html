@@ -11,6 +11,8 @@
   <!-- Three.js & OrbitControls (Tahap 2: Mesin Render 3D Interaktif) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- MQTT.js untuk Koneksi Real-Time ESP32 Wokwi (Tahap 3) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     /* ==========================================================================
        1. DESIGN TOKENS & THEME SYSTEM (Dark Futuristik vs Light Mode)
@@ -705,6 +707,20 @@
       display: none;
     }
 
+    /* Hide header saat mode 100% Fokus Panggung 3D pada slide 4, 5, 8 */
+    [data-slide="4"][data-hide-header="true"] .slide-header,
+    [data-slide="5"][data-hide-header="true"] .slide-header,
+    [data-slide="8"][data-hide-header="true"] .slide-header {
+      display: none !important;
+    }
+
+    /* Global hide header saat body memiliki data-active-ratio="0-100" */
+    body[data-active-ratio="0-100"] [data-slide="4"] .slide-header,
+    body[data-active-ratio="0-100"] [data-slide="5"] .slide-header,
+    body[data-active-ratio="0-100"] [data-slide="8"] .slide-header {
+      display: none !important;
+    }
+
     .split-left {
       display: flex;
       flex-direction: column;
@@ -1141,17 +1157,101 @@
       box-shadow: 0 0 0 1px var(--accent-cyan);
     }
 
-    .preset-btn.comedy {
+    .preset-btn.goat {
       grid-column: span 2;
       border-style: dashed;
       border-color: rgba(245, 158, 11, 0.55);
     }
 
-    .preset-btn.comedy.active {
+    .preset-btn.goat.active {
       background: rgba(245, 158, 11, 0.16);
       border-style: solid;
       border-color: #F59E0B;
       box-shadow: 0 0 0 1px #F59E0B;
+    }
+
+    /* Top HUD variant for Slide 8 (leaves bottom space for Mini Floating Preset Bar) */
+    .canvas-hud.top {
+      top: 10px;
+      bottom: auto;
+    }
+
+    /* Mini Floating Preset Bar inside #canvas-slide-8 */
+    .mini-preset-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 11;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      background: rgba(15, 10, 31, 0.80);
+      border: 1px solid rgba(6, 182, 212, 0.42);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    html[data-theme="light"] .mini-preset-bar {
+      background: rgba(255, 255, 255, 0.90);
+      border-color: #CBD5E1;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+    }
+
+    .mini-preset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 23, 58, 0.72);
+      color: #E2E8F0;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    html[data-theme="light"] .mini-preset-btn {
+      background: #F1F5F9;
+      color: #1E293B;
+      border-color: #CBD5E1;
+    }
+
+    .mini-preset-btn:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .mini-preset-btn.active {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .mini-preset-btn.reset {
+      border-color: rgba(244, 63, 94, 0.48);
+      color: #FB7185;
+    }
+
+    html[data-theme="light"] .mini-preset-btn.reset {
+      color: #E11D48;
+    }
+
+    .mini-preset-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(148, 163, 184, 0.30);
+      margin: 0 2px;
     }
 
     .sim-action-row {
@@ -1963,8 +2063,8 @@
                   <span>🍜 Mie Instan</span>
                   <span class="mono-chip cyan">100°C</span>
                 </button>
-                <button type="button" class="preset-btn comedy" data-preset="Kepala Kambing (Mode Komedi)" data-target="100">
-                  <span>🐐 Kepala Kambing — Mode Komedi</span>
+                <button type="button" class="preset-btn goat" data-preset="Kepala Kambing" data-target="100">
+                  <span>🐐 Kepala Kambing</span>
                   <span class="mono-chip">100°C</span>
                 </button>
               </div>
@@ -1991,7 +2091,7 @@
                   <div id="simTargetTemp" style="font-family:var(--font-mono);font-weight:800;font-size:0.95em;color:var(--text-cyan);">70°C</div>
                 </div>
                 <div style="padding:0.55em;border-radius:0.65em;background:var(--bg-surface-alt);">
-                  <div class="card-text" style="font-size:0.72em;">Suhu Awal</div>
+                  <div class="card-text" style="font-size:0.72em;">Suhu Aktual</div>
                   <div id="simCurrentTemp" style="font-family:var(--font-mono);font-weight:800;font-size:0.95em;color:var(--text-accent);">28.0°C</div>
                 </div>
               </div>
@@ -2002,7 +2102,7 @@
           <div class="split-right">
             <div class="canvas-toolbar">
               <span class="mono-chip cyan">Digital Twin 3D Arena</span>
-              <span class="stage-ready-badge">
+              <span class="stage-ready-badge" id="slide8StageBadge">
                 <span class="pulse-dot"></span>
                 <span>Siap untuk Render 3D Tahap 3</span>
               </span>
@@ -2266,6 +2366,16 @@
         window.dispatchEvent(new CustomEvent('techo:slide-change', {
           detail: { slide: nextNum }
         }));
+        
+        // Trigger resize untuk slide yang baru aktif
+        setTimeout(() => {
+          if (window.Techo3D && window.Techo3D.stages && window.Techo3D.stages[nextNum]) {
+            const st = window.Techo3D.stages[nextNum];
+            if (st && st.resize) {
+              st.resize();
+            }
+          }
+        }, 100);
       }
 
       function applyScale(newScale) {
@@ -2294,15 +2404,45 @@
 
       function applySplitRatio(ratio) {
         state.splitRatio = ratio;
+        
+        // Simpan status rasio ke body
+        document.body.setAttribute('data-active-ratio', ratio);
+        
         document.querySelectorAll('[data-split-container]').forEach((grid) => {
           grid.setAttribute('data-ratio', ratio);
         });
         splitBtns.forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.split === ratio);
         });
+        
+        // Hide/show header untuk SEMUA slide 3D (4, 5, 8) sekaligus
+        const slides3D = [4, 5, 8];
+        slides3D.forEach(slideNum => {
+          const slideEl = document.querySelector(`[data-slide="${slideNum}"]`);
+          if (slideEl) {
+            if (ratio === '0-100') {
+              slideEl.setAttribute('data-hide-header', 'true');
+            } else {
+              slideEl.removeAttribute('data-hide-header');
+            }
+          }
+        });
+        
         window.dispatchEvent(new CustomEvent('techo:layout-change', {
           detail: { slide: state.currentSlide, ratio }
         }));
+        
+        // Trigger resize untuk ALL Three.js stages
+        setTimeout(() => {
+          if (window.Techo3D && window.Techo3D.stages) {
+            slides3D.forEach(slideNum => {
+              const st = window.Techo3D.stages[slideNum];
+              if (st && st.resize) {
+                st.resize();
+              }
+            });
+          }
+        }, 100);
       }
 
       async function toggleFullscreen() {
@@ -2422,10 +2562,12 @@
       const simStageSummary = document.getElementById('simStageSummary');
 
       function updateSimSummary() {
-        simActiveMenu.textContent = state.simPreset;
-        simTargetTemp.textContent = `${state.simTarget}°C`;
-        simCurrentTemp.textContent = `${state.simTemp.toFixed(1)}°C`;
-        simStageSummary.textContent = `Preset: ${state.simPreset} (${state.simTarget}°C) • Speed: ${state.simSpeed}x • Suhu: ${state.simTemp.toFixed(1)}°C`;
+        if (simActiveMenu) simActiveMenu.textContent = state.simPreset;
+        if (simTargetTemp) simTargetTemp.textContent = `${state.simTarget}°C`;
+        if (simCurrentTemp) simCurrentTemp.textContent = `${state.simTemp.toFixed(1)}°C`;
+        if (simStageSummary && simStageSummary.isConnected) {
+          simStageSummary.textContent = `Preset: ${state.simPreset} (${state.simTarget}°C) • Speed: ${state.simSpeed}x • Suhu: ${state.simTemp.toFixed(1)}°C`;
+        }
         window.dispatchEvent(new CustomEvent('techo:sim-state', {
           detail: {
             preset: state.simPreset,
@@ -2442,6 +2584,9 @@
           state.simPreset = btn.dataset.preset;
           state.simTarget = Number(btn.dataset.target);
           updateSimSummary();
+          window.dispatchEvent(new CustomEvent('techo:sim-command', {
+            detail: { action: 'preset', preset: state.simPreset, target: state.simTarget }
+          }));
         });
       });
 
@@ -2450,12 +2595,18 @@
           simSpeedBtns.forEach((b) => b.classList.toggle('active', b === btn));
           state.simSpeed = Number(btn.dataset.speed);
           updateSimSummary();
+          window.dispatchEvent(new CustomEvent('techo:sim-command', {
+            detail: { action: 'speed', speed: state.simSpeed }
+          }));
         });
       });
 
       btnSimReset.addEventListener('click', () => {
         state.simTemp = 28.0;
         updateSimSummary();
+        window.dispatchEvent(new CustomEvent('techo:sim-command', {
+          detail: { action: 'reset' }
+        }));
       });
 
       // Initialize icons and state
@@ -2477,6 +2628,10 @@
         console.warn('Three.js atau OrbitControls gagal dimuat.');
         return;
       }
+
+      // EKSPOS THREE & OrbitControls ke Global Window agar dapat diakses dari script external
+      window.THREE = THREE;
+      window.OrbitControls = THREE.OrbitControls;
 
       const Techo3D = {};
 
@@ -2576,6 +2731,12 @@
         function update(camera, width, height, modeState) {
           if (!width || !height || layerEl.classList.contains('hidden-labels')) return;
 
+          const slotEl = layerEl.parentElement;
+          const barEl = slotEl ? slotEl.querySelector('.mini-preset-bar') : null;
+          const topHudEl = slotEl ? slotEl.querySelector('.canvas-hud.top') : null;
+          const bottomReserve = barEl ? (barEl.offsetHeight + 28) : 52;
+          const topReserve = topHudEl ? 52 : 20;
+
           entries.forEach((item) => {
             const visible = item.visibleFn ? item.visibleFn(modeState) : true;
             if (!visible) {
@@ -2608,7 +2769,7 @@
 
             const halfW = Math.max(54, (item.pill.offsetWidth || 120) / 2 + 8);
             const lx = Math.max(halfW, Math.min(width - halfW, ax + ox));
-            const ly = Math.max(20, Math.min(height - 52, ay + oy));
+            const ly = Math.max(topReserve, Math.min(height - bottomReserve, ay + oy));
 
             item.line.setAttribute('x1', ax.toFixed(1));
             item.line.setAttribute('y1', ay.toFixed(1));
@@ -3058,7 +3219,8 @@
             lid: lidMat,
             heaterCoil: heaterCoilMat,
             pilotLamp: pilotLampMat,
-            water: waterMat
+            water: waterMat,
+            waterSurface: waterSurface.material
           }
         };
       };
@@ -4108,10 +4270,11 @@
 
       function createStageController(cfg) {
         const slotEl = document.getElementById(`canvas-slide-${cfg.slideNum}`);
-        const mountEl = document.getElementById(`webgl-mount-${cfg.slideNum}`);
-        const layerEl = document.getElementById(`callout-layer-${cfg.slideNum}`);
-        const svgEl = document.getElementById(`callout-svg-${cfg.slideNum}`);
-        if (!slotEl || !mountEl) return null;
+        if (!slotEl) return null;
+
+        let mountEl = document.getElementById(`webgl-mount-${cfg.slideNum}`);
+        let layerEl = document.getElementById(`callout-layer-${cfg.slideNum}`);
+        let svgEl = document.getElementById(`callout-svg-${cfg.slideNum}`);
 
         let renderer, scene, camera, controls, sceneLogic, callouts;
         let initialized = false;
@@ -4125,9 +4288,34 @@
         const defaultPos = new THREE.Vector3(...cfg.defaultCamPos);
         const defaultTarget = new THREE.Vector3(...cfg.defaultTarget);
 
+        function bindHudButtons() {
+          const resetBtn = document.querySelector(`[data-reset-cam="${cfg.slideNum}"]`);
+          if (resetBtn) {
+            resetBtn.addEventListener('click', resetCamera);
+          }
+
+          const labelBtn = document.querySelector(`[data-toggle-labels="${cfg.slideNum}"]`);
+          if (labelBtn && layerEl) {
+            labelBtn.addEventListener('click', () => {
+              const hidden = layerEl.classList.toggle('hidden-labels');
+              labelBtn.classList.toggle('active', !hidden);
+            });
+          }
+        }
+
         function initOnce() {
           if (initialized) return;
           initialized = true;
+
+          if (cfg.prepareDom) {
+            cfg.prepareDom(slotEl);
+            mountEl = document.getElementById(`webgl-mount-${cfg.slideNum}`);
+            layerEl = document.getElementById(`callout-layer-${cfg.slideNum}`);
+            svgEl = document.getElementById(`callout-svg-${cfg.slideNum}`);
+            bindHudButtons();
+          }
+
+          if (!mountEl) return;
 
           const w = Math.max(mountEl.clientWidth, 320);
           const h = Math.max(mountEl.clientHeight, 260);
@@ -4169,7 +4357,7 @@
         }
 
         function resize() {
-          if (!initialized) return;
+          if (!initialized || !mountEl || !renderer || !camera) return;
           const w = mountEl.clientWidth;
           const h = mountEl.clientHeight;
           if (w <= 0 || h <= 0) return;
@@ -4202,7 +4390,7 @@
 
           const w = mountEl.clientWidth;
           const h = mountEl.clientHeight;
-          callouts.update(camera, w, h, sceneLogic.stateView());
+          callouts.update(camera, w, h, sceneLogic.stateView ? sceneLogic.stateView() : {});
         }
 
         function setActive(active) {
@@ -4238,30 +4426,1008 @@
           }
         }
 
-        // ResizeObserver keeps WebGL sharp across Split-View switches & window resize
+        // ResizeObserver on slotEl keeps WebGL sharp across Split-View switches & window resize
         if (typeof ResizeObserver !== 'undefined') {
           const ro = new ResizeObserver(() => resize());
-          ro.observe(mountEl);
+          ro.observe(slotEl);
         }
 
-        // HUD Buttons
-        const resetBtn = document.querySelector(`[data-reset-cam="${cfg.slideNum}"]`);
-        if (resetBtn) {
-          resetBtn.addEventListener('click', resetCamera);
-        }
-
-        const labelBtn = document.querySelector(`[data-toggle-labels="${cfg.slideNum}"]`);
-        if (labelBtn) {
-          labelBtn.addEventListener('click', () => {
-            const hidden = layerEl.classList.toggle('hidden-labels');
-            labelBtn.classList.toggle('active', !hidden);
-          });
+        if (!cfg.prepareDom) {
+          bindHudButtons();
         }
 
         return { setActive, setMode, resize, resetCamera, setTheme };
       }
 
-      // Instantiate Stage 4 & Stage 5
+      /* --------------------------------------------------------------------
+         7. TAHAP 3: SLIDE 8 DIGITAL TWIN SIMULATOR + LIVE MQTT SYNC
+         -------------------------------------------------------------------- */
+      const PRESET_DEFS = {
+        'Susu':           { target: 70,  color: 0xfef9c3, emissive: 0xfde68a, opacity: 0.88, model: 'milk' },
+        'Teh Hijau':      { target: 80,  color: 0x84cc16, emissive: 0x4d7c0f, opacity: 0.72, model: 'tea' },
+        'Kopi':           { target: 90,  color: 0x3b1f0e, emissive: 0x1c0d04, opacity: 0.94, model: 'coffee' },
+        'Mie Instan':     { target: 100, color: 0xf59e0b, emissive: 0xb45309, opacity: 0.74, model: 'noodle' },
+        'Kepala Kambing': { target: 100, color: 0xd97706, emissive: 0x92400e, opacity: 0.68, model: 'goat' }
+      };
+
+      const simState = {
+        preset: 'Susu',
+        targetTemp: 70,
+        currentTemp: 28.0,
+        speed: 1,
+        heating: true,
+        status: 'HEATING',
+        mqttConnected: false,
+        wokwiLive: false,
+        lastWokwiAt: 0
+      };
+
+      const MQTT_BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+      const MQTT_TOPICS = {
+        TELEMETRI_SUHU: 'techosmart/kelompok5/telemetri/suhu',
+        STATUS_ALAT: 'techosmart/kelompok5/status/alat',
+        KONTROL_SETPOINT: 'techosmart/kelompok5/kontrol/setpoint',
+        KONTROL_POWER: 'techosmart/kelompok5/kontrol/power'
+      };
+      let mqttClient = null;
+
+      function publishMqttControl(topic, payload) {
+        if (mqttClient && simState.mqttConnected) {
+          try {
+            mqttClient.publish(topic, String(payload));
+          } catch (err) {
+            console.warn('[MQTT Publish]', err);
+          }
+        }
+      }
+
+      function syncSimUI() {
+        // Left panel elements
+        const activeMenuEl = document.getElementById('simActiveMenu');
+        const targetEl = document.getElementById('simTargetTemp');
+        const currentEl = document.getElementById('simCurrentTemp');
+        if (activeMenuEl) activeMenuEl.textContent = simState.preset;
+        if (targetEl) targetEl.textContent = `${simState.targetTemp}°C`;
+        if (currentEl) currentEl.textContent = `${simState.currentTemp.toFixed(1)}°C`;
+
+        document.querySelectorAll('#simPresetGrid .preset-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === simState.preset);
+        });
+        document.querySelectorAll('[data-speed]').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.speed) === simState.speed);
+        });
+
+        // Mini Floating Preset Bar elements
+        document.querySelectorAll('[data-mini-preset]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.miniPreset === simState.preset);
+        });
+        const miniSpeedBtn = document.getElementById('miniSpeedToggle');
+        if (miniSpeedBtn) {
+          miniSpeedBtn.textContent = `Speed ${simState.speed}x`;
+          miniSpeedBtn.classList.toggle('active', simState.speed === 5);
+        }
+
+        // Toolbar status badge on Slide 8
+        const s8Badge = document.getElementById('slide8StageBadge');
+        if (s8Badge && document.getElementById('webgl-mount-8')) {
+          const statusTxt = simState.heating ? 'HEATING' : 'AUTO CUT-OFF';
+          s8Badge.innerHTML = `<span class="pulse-dot"></span><span>Digital Twin 3D Aktif • Simulasi Siap (${statusTxt})</span>`;
+        }
+
+        // MQTT indicator
+        const mqttInd = document.getElementById('mqttSyncIndicator');
+        if (mqttInd) {
+          if (simState.wokwiLive) {
+            mqttInd.innerHTML = '<span class="pulse-dot"></span><span>MQTT: LIVE WOKWI</span>';
+          } else if (simState.mqttConnected) {
+            mqttInd.innerHTML = '<span class="pulse-dot"></span><span>MQTT Live Sync (Sim Mandiri)</span>';
+          } else {
+            mqttInd.innerHTML = '<span class="pulse-dot" style="background:#F59E0B;box-shadow:0 0 8px #F59E0B;"></span><span>Simulasi Mandiri (Offline)</span>';
+          }
+        }
+      }
+
+      function selectPreset(presetName, targetVal) {
+        const def = PRESET_DEFS[presetName] || PRESET_DEFS['Susu'];
+        simState.preset = presetName;
+        simState.targetTemp = targetVal || def.target;
+        if (simState.currentTemp >= simState.targetTemp) {
+          simState.currentTemp = 28.0;
+        }
+        simState.heating = true;
+        simState.status = 'HEATING';
+        publishMqttControl(MQTT_TOPICS.KONTROL_SETPOINT, simState.targetTemp);
+        publishMqttControl(MQTT_TOPICS.KONTROL_POWER, 'ON');
+        syncSimUI();
+      }
+
+      function setSpeed(spd) {
+        simState.speed = spd === 5 ? 5 : 1;
+        syncSimUI();
+      }
+
+      function resetSimulation() {
+        simState.currentTemp = 28.0;
+        simState.heating = true;
+        simState.status = 'HEATING';
+        publishMqttControl(MQTT_TOPICS.KONTROL_SETPOINT, simState.targetTemp);
+        publishMqttControl(MQTT_TOPICS.KONTROL_POWER, 'ON');
+        syncSimUI();
+      }
+
+      window.addEventListener('techo:sim-command', (e) => {
+        if (!e.detail) return;
+        if (e.detail.action === 'preset') {
+          selectPreset(e.detail.preset, e.detail.target);
+        } else if (e.detail.action === 'speed') {
+          setSpeed(e.detail.speed);
+        } else if (e.detail.action === 'reset') {
+          resetSimulation();
+        }
+      });
+
+      function initMqttClient() {
+        if (typeof mqtt === 'undefined') return;
+        try {
+          mqttClient = mqtt.connect(MQTT_BROKER, {
+            clientId: 'TechoTwin_' + Math.random().toString(16).slice(2, 9),
+            clean: true,
+            reconnectPeriod: 6000,
+            connectTimeout: 5000
+          });
+
+          mqttClient.on('connect', () => {
+            simState.mqttConnected = true;
+            mqttClient.subscribe([MQTT_TOPICS.TELEMETRI_SUHU, MQTT_TOPICS.STATUS_ALAT]);
+            syncSimUI();
+          });
+
+          mqttClient.on('message', (topic, payload) => {
+            try {
+              const raw = payload.toString();
+              if (topic === MQTT_TOPICS.TELEMETRI_SUHU) {
+                const data = JSON.parse(raw);
+                if (typeof data.temperature === 'number' && data.temperature > -50) {
+                  simState.currentTemp = data.temperature;
+                  simState.wokwiLive = true;
+                  simState.lastWokwiAt = Date.now();
+                }
+                if (typeof data.setpoint === 'number') {
+                  simState.targetTemp = data.setpoint;
+                }
+              } else if (topic === MQTT_TOPICS.STATUS_ALAT) {
+                const data = JSON.parse(raw);
+                if (data.status) {
+                  const st = String(data.status).toUpperCase();
+                  simState.status = st;
+                  simState.heating = st === 'HEATING';
+                  simState.wokwiLive = true;
+                  simState.lastWokwiAt = Date.now();
+                }
+              }
+              syncSimUI();
+            } catch (_) {}
+          });
+
+          mqttClient.on('offline', () => {
+            simState.mqttConnected = false;
+            simState.wokwiLive = false;
+            syncSimUI();
+          });
+
+          mqttClient.on('error', () => {
+            simState.mqttConnected = false;
+            simState.wokwiLive = false;
+          });
+        } catch (_) {}
+      }
+      initMqttClient();
+
+      function prepareSlide8Dom(slotEl) {
+        slotEl.classList.remove('is-placeholder');
+        slotEl.innerHTML = `
+          <div class="webgl-mount" id="webgl-mount-8"></div>
+          <div class="callout-layer" id="callout-layer-8">
+            <svg class="callout-svg" id="callout-svg-8"></svg>
+          </div>
+          <div class="canvas-hud top">
+            <div class="canvas-hud-group">
+              <button type="button" class="hud-btn" data-reset-cam="8" title="Kembalikan posisi kamera awal">
+                <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i>
+                <span>Reset Kamera</span>
+              </button>
+              <button type="button" class="hud-btn active" data-toggle-labels="8" title="Tampilkan / Sembunyikan Label Pin 3D">
+                <i data-lucide="tag" style="width:12px;height:12px;"></i>
+                <span>Label Pin</span>
+              </button>
+            </div>
+            <span class="hud-hint">Drag: Putar • Scroll: Zoom</span>
+          </div>
+          <div class="mini-preset-bar" id="miniPresetBar" aria-label="Preset Cepat 3D">
+            <button type="button" class="mini-preset-btn active" data-mini-preset="Susu" data-target="70">🥛 Susu 70°C</button>
+            <button type="button" class="mini-preset-btn" data-mini-preset="Teh Hijau" data-target="80">🍵 Teh 80°C</button>
+            <button type="button" class="mini-preset-btn" data-mini-preset="Kopi" data-target="90">☕ Kopi 90°C</button>
+            <button type="button" class="mini-preset-btn" data-mini-preset="Mie Instan" data-target="100">🍜 Mie Instan 100°C</button>
+            <button type="button" class="mini-preset-btn" data-mini-preset="Kepala Kambing" data-target="100">🐐 Kepala Kambing 100°C</button>
+            <span class="mini-preset-divider" aria-hidden="true"></span>
+            <button type="button" class="mini-preset-btn" id="miniSpeedToggle">Speed 1x</button>
+            <button type="button" class="mini-preset-btn reset" id="miniResetBtn">Reset 28°C</button>
+          </div>
+        `;
+
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
+
+        slotEl.querySelectorAll('[data-mini-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectPreset(btn.dataset.miniPreset, Number(btn.dataset.target));
+          });
+        });
+
+        const miniSpeedBtn = document.getElementById('miniSpeedToggle');
+        if (miniSpeedBtn) {
+          miniSpeedBtn.addEventListener('click', () => {
+            setSpeed(simState.speed === 1 ? 5 : 1);
+          });
+        }
+
+        const miniResetBtn = document.getElementById('miniResetBtn');
+        if (miniResetBtn) {
+          miniResetBtn.addEventListener('click', resetSimulation);
+        }
+
+        syncSimUI();
+      }
+
+      /* --------------------------------------------------------------------
+         8. SCENE BUILDER: SLIDE 8 (DIGITAL TWIN TECHO SMART + 5 PRESETS)
+         -------------------------------------------------------------------- */
+      function buildSlide8Scene(scene, envTex, metalTex, callouts) {
+        scene.environment = envTex;
+
+        // Workbench
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x151029, roughness: 0.85, metalness: 0.1 });
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.18, 6.4), deskMat);
+        desk.position.set(0.25, -0.09, 0.05);
+        desk.receiveShadow = true;
+        scene.add(desk);
+
+        const grid = new THREE.GridHelper(10.4, 22, 0x06b6d4, 0x3b2c68);
+        grid.position.set(0.25, 0.004, 0.05);
+        const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+        gridMats.forEach((m) => {
+          m.transparent = true;
+          m.opacity = 0.28;
+        });
+        scene.add(grid);
+
+        // Lighting
+        scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e1b4b, 0.78));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+        keyLight.position.set(4.5, 8.0, 5.5);
+        keyLight.castShadow = true;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+        rimLight.position.set(-5.0, 4.5, -4.0);
+        scene.add(rimLight);
+
+        // 1. Teko Elektrik Tokotata (Cutaway Setengah Transparan)
+        const kettle = Techo3D.buildTokotataKettle(metalTex);
+        kettle.root.position.set(-1.75, 0, 0.22);
+        kettle.root.rotation.y = -0.18;
+        scene.add(kettle.root);
+
+        // Permanent cutaway transparency on front wall & lid so liquid + 3D contents are clearly visible
+        kettle.frontLeftGroup.position.set(-0.22, 0, 0.12);
+        kettle.frontRightGroup.position.set(0.22, 0, 0.12);
+        setMaterialOpacity(kettle.materials.backWall, 0.90);
+        setMaterialOpacity(kettle.materials.frontLeft, 0.15);
+        setMaterialOpacity(kettle.materials.frontRight, 0.15);
+        setMaterialOpacity(kettle.materials.lid, 0.44);
+
+        // Water volume references inside kettle
+        const waterMat = kettle.materials.water;
+        const waterSurfMat = kettle.materials.waterSurface;
+
+        // 2. 3D Preset Content Models Inside Kettle
+        const kettleInterior = new THREE.Group();
+        kettle.root.add(kettleInterior);
+
+        // A. Teh Hijau: floating tea leaves
+        const teaLeavesGroup = new THREE.Group();
+        const leafGeo = new THREE.SphereGeometry(0.055, 8, 6);
+        leafGeo.scale(1.6, 0.25, 0.9);
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.7 });
+        const teaLeaves = [];
+        for (let i = 0; i < 22; i++) {
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          const ang = (i / 22) * Math.PI * 2;
+          const rad = 0.18 + (i % 4) * 0.14;
+          leaf.position.set(Math.cos(ang) * rad, 0.92 + (i % 5) * 0.13, Math.sin(ang) * rad);
+          leaf.rotation.set(Math.random(), Math.random() * 3, Math.random());
+          leaf.userData = { angle: ang, rad, baseY: leaf.position.y, phase: i * 0.6 };
+          teaLeavesGroup.add(leaf);
+          teaLeaves.push(leaf);
+        }
+        kettleInterior.add(teaLeavesGroup);
+
+        // B. Kopi: golden-tan crema foam layer
+        const cremaGroup = new THREE.Group();
+        const cremaDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.81, 0.81, 0.045, 32),
+          new THREE.MeshStandardMaterial({ color: 0xc28e5c, roughness: 0.65 })
+        );
+        cremaDisc.position.y = 1.63;
+        cremaGroup.add(cremaDisc);
+        for (let c = 0; c < 14; c++) {
+          const a = (c / 14) * Math.PI * 2;
+          const r = 0.22 + (c % 3) * 0.18;
+          const foamDot = new THREE.Mesh(
+            new THREE.SphereGeometry(0.045, 10, 8),
+            new THREE.MeshStandardMaterial({ color: 0xdeb887, roughness: 0.7 })
+          );
+          foamDot.scale.y = 0.45;
+          foamDot.position.set(Math.cos(a) * r, 1.655, Math.sin(a) * r);
+          cremaGroup.add(foamDot);
+        }
+        kettleInterior.add(cremaGroup);
+
+        // C. Mie Instan: 3D curly instant noodle block + garnish
+        const mieGroup = new THREE.Group();
+        mieGroup.position.set(0, 1.32, 0);
+        const noodleMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.55 });
+        for (let s = 0; s < 10; s++) {
+          const pts = [];
+          const yOff = -0.14 + (s % 5) * 0.065;
+          const zOff = -0.22 + Math.floor(s / 5) * 0.40 + (s % 2) * 0.08;
+          for (let k = 0; k <= 12; k++) {
+            const t = k / 12;
+            const px = -0.44 + t * 0.88;
+            const py = yOff + Math.sin(t * Math.PI * 4 + s) * 0.045;
+            const pz = zOff * 0.55 + Math.cos(t * Math.PI * 3 + s) * 0.09;
+            pts.push(new THREE.Vector3(px, py, pz));
+          }
+          const noodleCurve = new THREE.CatmullRomCurve3(pts);
+          mieGroup.add(new THREE.Mesh(new THREE.TubeGeometry(noodleCurve, 24, 0.028, 7, false), noodleMat));
+        }
+        // Circular curly noodle nest ring
+        for (let r = 0; r < 3; r++) {
+          const ringPts = [];
+          const rad = 0.22 + r * 0.13;
+          for (let k = 0; k <= 24; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            ringPts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a * 6 + r) * 0.04 + (r - 1) * 0.04, Math.sin(a) * rad));
+          }
+          mieGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ringPts, true), 36, 0.026, 7, true), noodleMat));
+        }
+        // Green onion garnish rings
+        const scallionMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 });
+        [[-0.20, 0.16, 0.12], [0.22, 0.17, -0.14], [0.05, 0.18, 0.24]].forEach((pos) => {
+          const sc = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 14), scallionMat);
+          sc.rotation.x = Math.PI / 2;
+          sc.position.set(pos[0], pos[1], pos[2]);
+          mieGroup.add(sc);
+        });
+        kettleInterior.add(mieGroup);
+
+        // D. Kepala Kambing: 3D sculpted goat head (skull, muzzle, 2 curved horns, ears, eyes)
+        const goatGroup = new THREE.Group();
+        goatGroup.position.set(0, 1.38, 0.04);
+        const goatSkinMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd5, roughness: 0.72 });
+        const goatDarkMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.65 });
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0x4b382a, roughness: 0.45, metalness: 0.12 });
+
+        // Skull
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 18), goatSkinMat);
+        skull.scale.set(0.92, 1.05, 1.12);
+        goatGroup.add(skull);
+
+        // Snout / Muzzle
+        const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.34, 16), goatSkinMat);
+        muzzle.rotation.x = Math.PI * 0.42;
+        muzzle.position.set(0, -0.08, 0.28);
+        goatGroup.add(muzzle);
+
+        // Nose tip & nostrils
+        const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), goatDarkMat);
+        noseTip.scale.set(1.1, 0.72, 0.75);
+        noseTip.position.set(0, -0.12, 0.44);
+        goatGroup.add(noseTip);
+
+        // Chin beard tuft
+        const beard = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 12), goatDarkMat);
+        beard.rotation.x = Math.PI;
+        beard.position.set(0, -0.27, 0.26);
+        goatGroup.add(beard);
+
+        // 2 Curved Horns
+        [-1, 1].forEach((side) => {
+          const hornCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side * 0.12, 0.22, -0.02),
+            new THREE.Vector3(side * 0.24, 0.44, -0.10),
+            new THREE.Vector3(side * 0.34, 0.48, -0.28),
+            new THREE.Vector3(side * 0.30, 0.34, -0.44)
+          ]);
+          const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 20, 0.048, 10, false), hornMat);
+          goatGroup.add(horn);
+
+          // Floppy ears
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), goatDarkMat);
+          ear.scale.set(1.6, 0.35, 0.65);
+          ear.position.set(side * 0.32, 0.06, -0.02);
+          ear.rotation.z = side * -0.45;
+          goatGroup.add(ear);
+
+          // Expressive eyes
+          const sclera = new THREE.Mesh(
+            new THREE.SphereGeometry(0.052, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          sclera.position.set(side * 0.18, 0.08, 0.19);
+          goatGroup.add(sclera);
+
+          const pupil = new THREE.Mesh(
+            new THREE.SphereGeometry(0.028, 10, 10),
+            new THREE.MeshBasicMaterial({ color: 0x111827 })
+          );
+          pupil.position.set(side * 0.195, 0.08, 0.232);
+          goatGroup.add(pupil);
+        });
+        kettleInterior.add(goatGroup);
+
+        // Steam particles above kettle
+        const steamPuffs = [];
+        const steamGeo = new THREE.SphereGeometry(0.11, 10, 10);
+        for (let i = 0; i < 16; i++) {
+          const sMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.0, depthWrite: false });
+          const puff = new THREE.Mesh(steamGeo, sMat);
+          puff.position.set((Math.random() - 0.5) * 0.7, 1.72 + (i / 16) * 1.4, (Math.random() - 0.5) * 0.7);
+          puff.userData = { phase: i / 16, baseX: puff.position.x, baseZ: puff.position.z };
+          kettle.root.add(puff);
+          steamPuffs.push(puff);
+        }
+
+        // 3. Hardware Bench on Right Side (ESP32, Relay 220V, LCD 16x2, LEDs, Buzzer, MQTT Broker)
+        const hwDeck = new THREE.Group();
+        hwDeck.position.set(1.55, 0, 0.30);
+        scene.add(hwDeck);
+
+        const deckPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(3.35, 0.12, 2.30),
+          new THREE.MeshStandardMaterial({ color: 0x1e2230, roughness: 0.65, metalness: 0.18 })
+        );
+        deckPlate.position.y = 0.06;
+        deckPlate.receiveShadow = true;
+        hwDeck.add(deckPlate);
+
+        // ESP32 DevKit V1
+        const espGroup = new THREE.Group();
+        espGroup.position.set(-0.62, 0.15, 0.35);
+        hwDeck.add(espGroup);
+
+        espGroup.add(new THREE.Mesh(
+          new THREE.BoxGeometry(1.14, 0.05, 0.64),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+        ));
+        const rfShield = new THREE.Mesh(
+          new THREE.BoxGeometry(0.40, 0.09, 0.44),
+          new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.2, roughnessMap: metalTex })
+        );
+        rfShield.position.set(-0.20, 0.07, 0);
+        espGroup.add(rfShield);
+
+        const goldPinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.25 });
+        [-0.25, 0.25].forEach((pz) => {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.06, 0.055), goldPinMat);
+          strip.position.set(0.02, 0.05, pz);
+          espGroup.add(strip);
+        });
+
+        // Floating Status Badge above ESP32 (Live CanvasTexture)
+        const badgeCanvas = document.createElement('canvas');
+        badgeCanvas.width = 512;
+        badgeCanvas.height = 192;
+        const badgeCtx = badgeCanvas.getContext('2d');
+        const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+
+        const espStatusPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.92, 0.72),
+          new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, side: THREE.DoubleSide })
+        );
+        espStatusPlane.position.set(0, 0.95, 0);
+        espGroup.add(espStatusPlane);
+
+        // Thin vertical hologram stem from ESP32 to Floating Status Badge
+        const holoStem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8),
+          new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.65 })
+        );
+        holoStem.position.set(0, 0.34, 0);
+        espGroup.add(holoStem);
+
+        // LCD 16x2 I2C (tilted toward camera)
+        const lcdGroup = new THREE.Group();
+        lcdGroup.position.set(0.75, 0.28, 0.55);
+        lcdGroup.rotation.x = -0.45;
+        hwDeck.add(lcdGroup);
+
+        lcdGroup.add(new THREE.Mesh(
+          new THREE.BoxGeometry(1.36, 0.06, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 })
+        ));
+        const lcdBezel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.22, 0.10, 0.52),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        );
+        lcdBezel.position.y = 0.06;
+        lcdGroup.add(lcdBezel);
+
+        const lcdCanvas = document.createElement('canvas');
+        lcdCanvas.width = 512;
+        lcdCanvas.height = 192;
+        const lcdCtx = lcdCanvas.getContext('2d');
+        const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+        const lcdScreenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.12, 0.44),
+          new THREE.MeshBasicMaterial({ map: lcdTex })
+        );
+        lcdScreenMesh.rotation.x = -Math.PI / 2;
+        lcdScreenMesh.position.y = 0.115;
+        lcdGroup.add(lcdScreenMesh);
+
+        // LED Merah & Hijau (GPIO 14 & 27)
+        const ledGroup = new THREE.Group();
+        ledGroup.position.set(-0.78, 0.16, -0.62);
+        hwDeck.add(ledGroup);
+
+        ledGroup.add(new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.05, 0.38),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        ));
+        const redLedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.8 });
+        const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), redLedMat);
+        redLed.position.set(-0.14, 0.12, 0);
+        ledGroup.add(redLed);
+
+        const greenLedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.1 });
+        const greenLed = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), greenLedMat);
+        greenLed.position.set(0.14, 0.12, 0);
+        ledGroup.add(greenLed);
+
+        // Active Buzzer (GPIO 12) + Expanding Sound Wave Rings
+        const buzzerGroup = new THREE.Group();
+        buzzerGroup.position.set(-0.08, 0.15, -0.64);
+        hwDeck.add(buzzerGroup);
+
+        const buzzerCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.20, 0.20, 0.22, 22),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+        );
+        buzzerCyl.position.y = 0.11;
+        buzzerGroup.add(buzzerCyl);
+
+        const soundWaves = [];
+        for (let w = 0; w < 3; w++) {
+          const wMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0 });
+          const wave = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.016, 8, 28), wMat);
+          wave.rotation.x = Math.PI / 2;
+          wave.position.y = 0.28;
+          wave.userData = { phase: w / 3 };
+          buzzerGroup.add(wave);
+          soundWaves.push(wave);
+        }
+
+        // Modul Relai 1-Channel (GPIO 23) with Moving Brass Lever
+        const relayGroup = new THREE.Group();
+        relayGroup.position.set(0.82, 0.15, -0.45);
+        hwDeck.add(relayGroup);
+
+        relayGroup.add(new THREE.Mesh(
+          new THREE.BoxGeometry(1.06, 0.05, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.5 })
+        ));
+        const rTerm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.22, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 })
+        );
+        rTerm.position.set(-0.38, 0.14, 0);
+        relayGroup.add(rTerm);
+
+        // Translucent Blue Relay Cap so internal switch blade is clearly visible!
+        const relayHousing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.54, 0.36, 0.44),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.30, depthWrite: false })
+        );
+        relayHousing.position.set(0.08, 0.20, 0);
+        relayGroup.add(relayHousing);
+
+        // Moving Brass Lever Arm pivoting at COM
+        const relayLeverPivot = new THREE.Group();
+        relayLeverPivot.position.set(0.02, 0.24, 0.06);
+        relayGroup.add(relayLeverPivot);
+
+        const leverMat = new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.9,
+          metalness: 0.9,
+          roughness: 0.2
+        });
+        const leverArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.06), leverMat);
+        leverArm.position.x = -0.12;
+        relayLeverPivot.add(leverArm);
+
+        // Stop Kontak Sumber 220V AC (Back Right)
+        const plnOutlet = new THREE.Group();
+        plnOutlet.position.set(2.85, 0.24, -1.25);
+        scene.add(plnOutlet);
+        plnOutlet.add(new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 0.44, 0.32),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+        ));
+        const plnPlug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.24, 18),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 })
+        );
+        plnPlug.rotation.x = Math.PI / 2;
+        plnPlug.position.set(0, 0, 0.24);
+        plnOutlet.add(plnPlug);
+
+        // 4. Node HiveMQ MQTT Broker (Floating above ESP32)
+        const brokerNode = new THREE.Group();
+        brokerNode.position.set(0.95, 2.75, 0.25);
+        scene.add(brokerNode);
+
+        const hexCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.46, 0.42, 6),
+          new THREE.MeshStandardMaterial({
+            color: 0x0ea5e9,
+            emissive: 0x06b6d4,
+            emissiveIntensity: 0.75,
+            transparent: true,
+            opacity: 0.88
+          })
+        );
+        brokerNode.add(hexCore);
+
+        const brokerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.72, 0.022, 8, 36),
+          new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+        );
+        brokerRing.rotation.x = Math.PI * 0.35;
+        brokerNode.add(brokerRing);
+
+        // 5. Paths & Animated Pulses:
+        // A. Sensor DS18B20 -> ESP32 (GPIO 4): Cyan data pulses
+        kettle.root.updateMatrixWorld(true);
+        const probeTipWorld = new THREE.Vector3(0, 0, 0).applyMatrix4(kettle.probeShaft.matrixWorld);
+        const sensorWireCurve = new THREE.CatmullRomCurve3([
+          probeTipWorld,
+          new THREE.Vector3(-1.42, 2.08, 0.06),
+          new THREE.Vector3(-0.78, 1.95, 0.12),
+          new THREE.Vector3(-0.35, 0.58, 0.45),
+          new THREE.Vector3(0.48, 0.22, 0.65) // ESP32 GPIO 4
+        ]);
+        scene.add(new THREE.Mesh(
+          new THREE.TubeGeometry(sensorWireCurve, 34, 0.022, 8, false),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+        ));
+
+        const sensorPulses = [];
+        const cyanPulseGeo = new THREE.SphereGeometry(0.044, 10, 10);
+        const cyanPulseMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+        for (let i = 0; i < 8; i++) {
+          const sp = new THREE.Mesh(cyanPulseGeo, cyanPulseMat);
+          scene.add(sp);
+          sensorPulses.push({ mesh: sp, offset: i / 8 });
+        }
+
+        // B. AC 220V Path: PLN Outlet -> Relay COM-NO -> Kettle Base -> Heating Plate: Yellow AC pulses
+        const kettleSocketWorld = new THREE.Vector3(0.42, -0.02, 0).applyMatrix4(kettle.socketGroup.matrixWorld);
+        const acPowerCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.85, 0.24, -0.90),
+          new THREE.Vector3(2.65, 0.20, -0.25),
+          new THREE.Vector3(2.15, 0.32, -0.15), // Relay COM
+          new THREE.Vector3(1.85, 0.26, -0.05), // Relay NO
+          new THREE.Vector3(0.15, 0.18, 0.22),
+          kettleSocketWorld,
+          new THREE.Vector3(-1.75, 0.42, 0.22),
+          new THREE.Vector3(-1.75, 0.75, 0.22)  // Pelat Pemanas
+        ]);
+        scene.add(new THREE.Mesh(
+          new THREE.TubeGeometry(acPowerCurve, 40, 0.036, 8, false),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+        ));
+
+        const acPulses = [];
+        const yellowPulseGeo = new THREE.SphereGeometry(0.052, 10, 10);
+        const yellowPulseMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        for (let i = 0; i < 16; i++) {
+          const ap = new THREE.Mesh(yellowPulseGeo, yellowPulseMat);
+          scene.add(ap);
+          acPulses.push({ mesh: ap, offset: i / 16 });
+        }
+
+        // C. ESP32 -> HiveMQ MQTT Broker telemetry pulses
+        const mqttCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.95, 0.25, 0.65),
+          new THREE.Vector3(0.95, 1.50, 0.45),
+          new THREE.Vector3(0.95, 2.55, 0.25)
+        ]);
+        scene.add(new THREE.Mesh(
+          new THREE.TubeGeometry(mqttCurve, 18, 0.016, 6, false),
+          new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.40 })
+        ));
+        const mqttPulses = [];
+        for (let i = 0; i < 5; i++) {
+          const mp = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 10), cyanPulseMat);
+          scene.add(mp);
+          mqttPulses.push({ mesh: mp, offset: i / 5 });
+        }
+
+        // 6. Callout Leader Lines
+        callouts.addCallout({
+          id: 's8-kettle',
+          text: 'Teko Tokotata (Cutaway)',
+          anchorObj: kettle.handleGroup,
+          localOffset: new THREE.Vector3(0.40, 1.0, 0),
+          screenOffset: [-155, -28],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 's8-probe',
+          text: 'Probe DS18B20 (GPIO 4)',
+          anchorObj: kettle.probeShaft,
+          localOffset: new THREE.Vector3(0, 0.12, 0),
+          screenOffset: [78, -88],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 's8-esp',
+          text: 'ESP32 DevKit V1',
+          anchorObj: espGroup,
+          localOffset: new THREE.Vector3(-0.35, 0.10, 0.25),
+          screenOffset: [-110, 22],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 's8-relay',
+          text: 'Relai COM–NO (GPIO 23)',
+          anchorObj: relayGroup,
+          localOffset: new THREE.Vector3(0, 0.24, 0),
+          screenOffset: [110, -56],
+          variant: 'purple'
+        });
+        callouts.addCallout({
+          id: 's8-lcd',
+          text: 'LCD 16×2 I2C • LED • Buzzer',
+          anchorObj: lcdGroup,
+          localOffset: new THREE.Vector3(0.35, 0.10, 0.22),
+          screenOffset: [65, 22],
+          variant: ''
+        });
+        callouts.addCallout({
+          id: 's8-broker',
+          text: 'HiveMQ MQTT Broker',
+          anchorObj: brokerNode,
+          localOffset: new THREE.Vector3(0.45, 0.15, 0),
+          screenOffset: [120, -24],
+          variant: 'purple'
+        });
+
+        // Dynamic texture drawing helpers (only redrawn when values change visibly)
+        let lastDrawKey = '';
+        function redrawTelemetryTextures() {
+          const tempStr = simState.currentTemp.toFixed(1);
+          const drawKey = `${simState.preset}|${simState.targetTemp}|${tempStr}|${simState.heating ? 1 : 0}`;
+          if (drawKey === lastDrawKey) return;
+          lastDrawKey = drawKey;
+
+          // 1. Floating ESP32 Badge
+          badgeCtx.clearRect(0, 0, 512, 192);
+          badgeCtx.fillStyle = 'rgba(15, 10, 31, 0.92)';
+          badgeCtx.fillRect(8, 8, 496, 176);
+          badgeCtx.lineWidth = 5;
+          badgeCtx.strokeStyle = simState.heating ? '#f97316' : '#10b981';
+          badgeCtx.strokeRect(8, 8, 496, 176);
+
+          badgeCtx.fillStyle = '#e2e8f0';
+          badgeCtx.font = 'bold 26px Inter, sans-serif';
+          badgeCtx.fillText(`${simState.preset}  •  Target ${simState.targetTemp}°C`, 26, 52);
+
+          badgeCtx.fillStyle = '#38bdf8';
+          badgeCtx.font = 'bold 46px "JetBrains Mono", monospace';
+          badgeCtx.fillText(`${tempStr}°C`, 26, 112);
+
+          badgeCtx.fillStyle = simState.heating ? '#fb7185' : '#34d399';
+          badgeCtx.font = 'bold 24px "JetBrains Mono", monospace';
+          badgeCtx.fillText(simState.heating ? 'HEATING (RELAY HIGH)' : 'AUTO CUT-OFF! (RELAY LOW)', 26, 158);
+          badgeTex.needsUpdate = true;
+
+          // 2. LCD 16x2 I2C
+          lcdCtx.fillStyle = '#1d4ed8';
+          lcdCtx.fillRect(0, 0, 512, 192);
+          lcdCtx.strokeStyle = '#60a5fa';
+          lcdCtx.lineWidth = 4;
+          lcdCtx.strokeRect(8, 8, 496, 176);
+
+          lcdCtx.fillStyle = '#e0f2fe';
+          lcdCtx.font = 'bold 38px "JetBrains Mono", monospace';
+          lcdCtx.fillText(`Suhu: ${tempStr} C`, 24, 76);
+
+          lcdCtx.fillStyle = simState.heating ? '#fde047' : '#86efac';
+          lcdCtx.font = 'bold 34px "JetBrains Mono", monospace';
+          lcdCtx.fillText(simState.heating ? `T:${simState.targetTemp} HEATING` : `T:${simState.targetTemp} READY!`, 24, 142);
+          lcdTex.needsUpdate = true;
+        }
+
+        let lastUiPush = 0;
+        let currentWaterColor = new THREE.Color(PRESET_DEFS['Susu'].color);
+        let currentWaterEmissive = new THREE.Color(PRESET_DEFS['Susu'].emissive);
+
+        function update(dt, elapsed) {
+          // Check Wokwi live timeout (>10s idle -> fallback to local sim)
+          if (simState.wokwiLive && Date.now() - simState.lastWokwiAt > 10000) {
+            simState.wokwiLive = false;
+          }
+
+          // Advance local simulation when not driven by live Wokwi
+          if (!simState.wokwiLive) {
+            if (simState.heating && simState.currentTemp < simState.targetTemp) {
+              const ratePerSec = 2.4 * simState.speed;
+              simState.currentTemp = Math.min(simState.targetTemp, simState.currentTemp + ratePerSec * dt);
+              if (simState.currentTemp >= simState.targetTemp) {
+                simState.heating = false;
+                simState.status = 'READY';
+                publishMqttControl(MQTT_TOPICS.KONTROL_POWER, 'OFF');
+                syncSimUI();
+              }
+            }
+          }
+
+          if (elapsed - lastUiPush > 0.12) {
+            lastUiPush = elapsed;
+            const curEl = document.getElementById('simCurrentTemp');
+            if (curEl) curEl.textContent = `${simState.currentTemp.toFixed(1)}°C`;
+            redrawTelemetryTextures();
+          }
+
+          // Update preset liquid colors & 3D content models
+          const def = PRESET_DEFS[simState.preset] || PRESET_DEFS['Susu'];
+          currentWaterColor.lerp(new THREE.Color(def.color), Math.min(1, dt * 6));
+          currentWaterEmissive.lerp(new THREE.Color(def.emissive), Math.min(1, dt * 6));
+          waterMat.color.copy(currentWaterColor);
+          waterMat.emissive.copy(currentWaterEmissive);
+          waterMat.opacity = def.opacity;
+          if (waterSurfMat) {
+            waterSurfMat.color.copy(currentWaterColor);
+            waterSurfMat.emissive.copy(currentWaterEmissive);
+          }
+
+          teaLeavesGroup.visible = def.model === 'tea';
+          cremaGroup.visible = def.model === 'coffee';
+          mieGroup.visible = def.model === 'noodle';
+          goatGroup.visible = def.model === 'goat';
+
+          const heatNorm = Math.max(0, Math.min(1, (simState.currentTemp - 28) / (simState.targetTemp - 28 || 1)));
+
+          if (teaLeavesGroup.visible) {
+            teaLeaves.forEach((leaf) => {
+              leaf.userData.angle += dt * (0.45 + heatNorm * 1.1);
+              leaf.position.x = Math.cos(leaf.userData.angle) * leaf.userData.rad;
+              leaf.position.z = Math.sin(leaf.userData.angle) * leaf.userData.rad;
+              leaf.position.y = leaf.userData.baseY + Math.sin(elapsed * 2.5 + leaf.userData.phase) * 0.04;
+              leaf.rotation.y += dt * 1.2;
+            });
+          }
+
+          if (mieGroup.visible) {
+            mieGroup.position.y = 1.32 + Math.sin(elapsed * 3.0) * (0.02 + heatNorm * 0.03);
+            mieGroup.rotation.y = elapsed * 0.35;
+            mieGroup.rotation.z = Math.sin(elapsed * 2.2) * 0.04;
+          }
+
+          if (goatGroup.visible) {
+            goatGroup.position.y = 1.38 + Math.sin(elapsed * 2.6) * (0.02 + heatNorm * 0.035);
+            goatGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.16;
+            goatGroup.rotation.z = Math.cos(elapsed * 1.9) * 0.04;
+          }
+
+          // Heating plate & pilot glow (Red-Orange when HEATING, cool off when AUTO CUT-OFF)
+          if (simState.heating) {
+            kettle.materials.heaterCoil.color.setHex(0xff3b00);
+            kettle.materials.heaterCoil.emissive.setHex(0xff4500);
+            kettle.materials.heaterCoil.emissiveIntensity = 1.45 + Math.sin(elapsed * 5.0) * 0.45;
+            kettle.materials.pilotLamp.emissiveIntensity = 1.6 + Math.sin(elapsed * 5.0) * 0.35;
+          } else {
+            kettle.materials.heaterCoil.color.setHex(0x64748b);
+            kettle.materials.heaterCoil.emissive.setHex(0x334155);
+            kettle.materials.heaterCoil.emissiveIntensity = 0.08;
+            kettle.materials.pilotLamp.emissiveIntensity = 0.06;
+          }
+
+          // Boiling bubbles inside kettle
+          const bubSpeedScale = simState.heating ? (0.6 + heatNorm * 1.8) : 0.22;
+          kettle.bubbles.forEach((b) => {
+            b.position.y += b.userData.speed * bubSpeedScale * dt;
+            b.position.x = b.userData.baseX + Math.sin(elapsed * 3.0 + b.userData.phase) * 0.03;
+            if (b.position.y > 1.61) b.position.y = 0.78;
+          });
+
+          // Steam puffs above kettle
+          const steamStrength = Math.max(0, (simState.currentTemp - 45) / 55) * (def.model === 'noodle' || def.model === 'goat' ? 1.0 : 0.75);
+          steamPuffs.forEach((puff) => {
+            const p = (elapsed * 0.42 + puff.userData.phase) % 1;
+            puff.position.y = 1.72 + p * 1.35;
+            puff.position.x = puff.userData.baseX + Math.sin(elapsed * 2.0 + puff.userData.phase * 8) * 0.10;
+            puff.scale.setScalar(0.65 + p * 1.25);
+            puff.material.opacity = steamStrength * Math.sin(p * Math.PI) * 0.36;
+          });
+
+          // Relay mechanical lever & yellow AC pulses (Cut off completely when READY)
+          const targetLeverAngle = simState.heating ? 0.0 : 0.48;
+          relayLeverPivot.rotation.y = lerpVal(relayLeverPivot.rotation.y, targetLeverAngle, 12.0, dt);
+
+          acPulses.forEach((p) => {
+            p.mesh.visible = simState.heating;
+            if (simState.heating) {
+              const t = (elapsed * 0.34 + p.offset) % 1;
+              acPowerCurve.getPointAt(t, p.mesh.position);
+            }
+          });
+
+          // Cyan sensor pulses (DS18B20 -> ESP32 GPIO 4)
+          sensorPulses.forEach((p) => {
+            const t = (elapsed * 0.48 + p.offset) % 1;
+            sensorWireCurve.getPointAt(t, p.mesh.position);
+          });
+
+          // MQTT Broker rotation & telemetry packets
+          hexCore.rotation.y = elapsed * 0.65;
+          brokerRing.rotation.z = elapsed * 0.85;
+          brokerNode.position.y = 2.75 + Math.sin(elapsed * 1.8) * 0.06;
+          mqttPulses.forEach((p) => {
+            const t = (elapsed * 0.50 + p.offset) % 1;
+            mqttCurve.getPointAt(t, p.mesh.position);
+          });
+
+          // LEDs (Red vs Green) & Buzzer Sound Wave Rings
+          if (simState.heating) {
+            redLedMat.emissiveIntensity = 2.1;
+            greenLedMat.emissiveIntensity = 0.08;
+            soundWaves.forEach((w) => {
+              w.material.opacity = 0;
+            });
+          } else {
+            redLedMat.emissiveIntensity = 0.08;
+            greenLedMat.emissiveIntensity = 2.2;
+            soundWaves.forEach((w) => {
+              const ph = (elapsed * 1.45 + w.userData.phase) % 1;
+              w.position.y = 0.25 + ph * 0.55;
+              w.scale.setScalar(0.85 + ph * 1.85);
+              w.material.opacity = (1 - ph) * 0.82;
+            });
+          }
+
+          // Billboard ESP32 floating badge gently toward camera horizontally
+          espStatusPlane.rotation.y = Math.sin(elapsed * 0.6) * 0.06 - 0.22;
+        }
+
+        function onThemeChange(theme) {
+          const isDark = theme === 'dark';
+          deskMat.color.setHex(isDark ? 0x151029 : 0xe2e8f0);
+          gridMats.forEach((m) => {
+            m.opacity = isDark ? 0.28 : 0.42;
+          });
+        }
+
+        redrawTelemetryTextures();
+        return { update, onThemeChange, stateView: () => ({}) };
+      }
+
+      // Instantiate Stages 4, 5, and 8
       stages[4] = createStageController({
         slideNum: 4,
         defaultCamPos: [0.35, 3.55, 7.10],
@@ -4280,6 +5446,16 @@
         builder: buildSlide5Scene
       });
 
+      stages[8] = createStageController({
+        slideNum: 8,
+        defaultCamPos: [0.40, 3.65, 7.45],
+        defaultTarget: [0.05, 1.28, 0.15],
+        minDist: 2.8,
+        maxDist: 14.5,
+        prepareDom: prepareSlide8Dom,
+        builder: buildSlide8Scene
+      });
+
       function syncActiveSlide(slideNum) {
         Object.keys(stages).forEach((key) => {
           const num = Number(key);
@@ -4289,7 +5465,6 @@
         });
       }
 
-      // Wire Global Events from Stage 1
       window.addEventListener('techo:slide-change', (e) => {
         syncActiveSlide(e.detail && e.detail.slide);
       });
@@ -4317,8 +5492,14 @@
         if (stages[activeNum]) stages[activeNum].resize();
       });
 
-      // Expose cleanly for Stage 3 reuse
+      window.addEventListener('beforeunload', () => {
+        if (mqttClient) {
+          try { mqttClient.end(true); } catch (_) {}
+        }
+      });
+
       Techo3D.stages = stages;
+      Techo3D.sim = simState;
       window.Techo3D = Techo3D;
 
       // Sync on initial load
